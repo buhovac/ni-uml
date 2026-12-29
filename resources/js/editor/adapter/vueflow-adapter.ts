@@ -22,6 +22,7 @@ import {
 import type {BoxState, ElementMove} from '../commands/commands';
 import { absolutePosition, elementsById } from '../geometry/geometry'
 import type {
+  ConnectionLabel,
   DiagramConnection,
   DiagramDocument,
   DiagramElement,
@@ -49,7 +50,10 @@ export interface VfEdge {
   target: string
   sourceHandle: string
   targetHandle: string
-  data: { connectionType: DiagramConnection['type'] }
+  data: {
+    connectionType: DiagramConnection['type']
+    labels: ConnectionLabel[]
+  }
 }
 
 /** 'uml.use-case' → 'uml-use-case' (Vue Flow node type ključ). */
@@ -83,7 +87,10 @@ export function connectionToVfEdge(conn: DiagramConnection): VfEdge {
     target: conn.target.elementId,
     sourceHandle: conn.source.anchorId,
     targetHandle: conn.target.anchorId,
-    data: { connectionType: conn.type },
+    data: {
+      connectionType: conn.type,
+      labels: conn.labels.map((label) => ({ ...label })),
+    },
   }
 }
 
@@ -147,7 +154,8 @@ function edgesEqual(a: VfEdge, b: VfEdge): boolean {
     a.source === b.source &&
     a.target === b.target &&
     a.sourceHandle === b.sourceHandle &&
-    a.targetHandle === b.targetHandle
+    a.targetHandle === b.targetHandle &&
+    JSON.stringify(a.data) === JSON.stringify(b.data)
   )
 }
 

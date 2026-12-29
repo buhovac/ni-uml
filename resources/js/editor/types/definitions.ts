@@ -26,6 +26,26 @@ export interface FontDefinition {
   lineHeightFactor: number
 }
 
+/**
+ * Opis jednog uredivog svojstva. Properties panel i inline editor se
+ * GENERIRAJU iz ovoga — komponente ne znaju ništa o pojedinim tipovima.
+ */
+export interface PropertyDefinition {
+  /** Element: ključ u `element.data`. Veza: 'type' ili 'label' (prva labela). */
+  key: string
+  label: string
+  /** 'connection-type' = izbor između svih veza iz registryja. */
+  control: 'text' | 'multiline' | 'connection-type'
+  /** Mora odgovarati maxLength u JSON shemi (provjerava unit test). */
+  maxLength?: number
+  /** Prazna vrijednost uklanja polje iz `data` umjesto da spremi ''. */
+  optional?: boolean
+  /** Prazna vrijednost prikazuje upozorenje (ne blokira spremanje). */
+  warnIfEmpty?: boolean
+  /** Svojstvo koje se uređuje dvoklikom na čvor (najviše jedno po tipu). */
+  inlineEdit?: boolean
+}
+
 export interface NodeDefinition {
   type: ElementType
   label: string
@@ -37,6 +57,7 @@ export interface NodeDefinition {
   textPadding: { x: number; y: number }
   /** Donja granica za resize UI (P3c) — nedefinirano znači tip nema resize (npr. uml.actor). */
   minSize?: Size
+  properties: PropertyDefinition[]
 }
 
 export interface EdgeDefinition {
@@ -45,6 +66,7 @@ export interface EdgeDefinition {
   defaultStyle: ConnectionStyle
   /** Automatska UML labela (npr. '<<include>>'), ako postoji. */
   umlLabel?: string
+  properties: PropertyDefinition[]
 }
 
 export interface DiagramTypeRegistry {

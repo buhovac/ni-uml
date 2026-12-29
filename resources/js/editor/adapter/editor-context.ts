@@ -4,9 +4,10 @@
  * state. Izloženo kroz provide/inject da EditorTopBar/EditorToolbar/
  * EditorCanvas/PropertiesPanel ne moraju prop-drillati svaki komad zasebno.
  *
- * `selection` (P3b): jedan ili nula ID-eva (single selection). Populira ga
+ * `selection` (P3b) su odabrani elementi, `connectionSelection` (P4) odabrane
+ * veze. Populira ih
  * EditorCanvas.vue tako što ogleda Vue Flow-ovu UGRAĐENU selekciju
- * (getSelectedNodes iz useVueFlow — klik na node/pane je Vue Flow-ova
+ * (getSelectedNodes/getSelectedEdges iz useVueFlow — klik na node/pane je Vue Flow-ova
  * vlastita logika, ne paralelni sistem), da tipkovnički prečaci
  * (keyboard-shortcuts.ts: Delete/Backspace/Escape) i node komponente
  * (vizuelna oznaka preko props.selected) dijele isto stanje.
@@ -27,6 +28,9 @@ export interface EditorContext {
     nodes: Ref<VfNode[]>;
     edges: Ref<VfEdge[]>;
     selection: Ref<string[]>;
+    connectionSelection: Ref<string[]>;
+    /** Element čiji se tekst trenutno uređuje na canvasu (dvoklik). */
+    editingElementId: Ref<string | null>;
     activeConnectionType: Ref<ConnectionType>;
     canUndo: Ref<boolean>;
     canRedo: Ref<boolean>;
@@ -63,6 +67,8 @@ export function createEditorContext(documentTitle: string): EditorContext {
         nodes,
         edges,
         selection: ref<string[]>([]),
+        connectionSelection: ref<string[]>([]),
+        editingElementId: ref<string | null>(null),
         activeConnectionType: ref<ConnectionType>('uml.association'),
         canUndo,
         canRedo,

@@ -8,6 +8,7 @@ import type {
   NodeDefinition,
   EdgeDefinition,
   FontDefinition,
+  PropertyDefinition,
 } from '../types/definitions'
 
 export const UML_FONT: FontDefinition = {
@@ -37,6 +38,37 @@ export const ACTOR_GEOMETRY = {
   figureHeightRatio: 0.78, // ostatak visine je rezerviran za labelu
 } as const
 
+/** Labele na vezama — ISTE vrijednosti za UmlEdge.vue i SVG exporter. */
+export const CONNECTION_LABEL = {
+  fontSize: UML_FONT.size - 1,
+  /** Pomak osnovne linije teksta od linije veze. */
+  offsetY: -6,
+} as const
+
+/** Prikaz stereotipa — ista notacija kao umlLabel ('<<include>>'). */
+export const formatStereotype = (stereotype: string): string =>
+  `<<${stereotype}>>`
+
+const nameProperty: PropertyDefinition = {
+  key: 'label',
+  label: 'Naziv',
+  control: 'text',
+  maxLength: 300,
+  warnIfEmpty: true,
+  inlineEdit: true,
+}
+
+const connectionProperties: PropertyDefinition[] = [
+  { key: 'type', label: 'Vrsta veze', control: 'connection-type' },
+  {
+    key: 'label',
+    label: 'Labela',
+    control: 'text',
+    maxLength: 200,
+    optional: true,
+  },
+]
+
 const actor: NodeDefinition = {
   type: 'uml.actor',
   label: 'Actor',
@@ -50,6 +82,16 @@ const actor: NodeDefinition = {
   },
   anchors: STANDARD_ANCHORS,
   textPadding: { x: 2, y: 2 },
+  properties: [
+    nameProperty,
+    {
+      key: 'stereotype',
+      label: 'Stereotip',
+      control: 'text',
+      maxLength: 100,
+      optional: true,
+    },
+  ],
 }
 
 const useCase: NodeDefinition = {
@@ -67,6 +109,7 @@ const useCase: NodeDefinition = {
   // Elipsa "jede" kutove — veći padding da tekst ostane unutar oblika.
   textPadding: { x: 24, y: 14 },
   minSize: { width: 80, height: 50 },
+  properties: [nameProperty],
 }
 
 const systemBoundary: NodeDefinition = {
@@ -84,6 +127,7 @@ const systemBoundary: NodeDefinition = {
   isContainer: true,
   textPadding: { x: 12, y: 10 },
   minSize: { width: 120, height: 100 },
+  properties: [nameProperty],
 }
 
 const note: NodeDefinition = {
@@ -100,12 +144,22 @@ const note: NodeDefinition = {
   anchors: STANDARD_ANCHORS,
   textPadding: { x: 12, y: 12 },
   minSize: { width: 60, height: 50 },
+  properties: [
+    {
+      key: 'text',
+      label: 'Tekst',
+      control: 'multiline',
+      maxLength: 4000,
+      inlineEdit: true,
+    },
+  ],
 }
 
 const association: EdgeDefinition = {
   type: 'uml.association',
   label: 'Association',
   defaultStyle: { stroke: '#222222', strokeWidth: 2, arrowEnd: 'none' },
+  properties: connectionProperties,
 }
 
 const include: EdgeDefinition = {
@@ -118,6 +172,7 @@ const include: EdgeDefinition = {
     arrowEnd: 'open',
   },
   umlLabel: '<<include>>',
+  properties: connectionProperties,
 }
 
 const extend: EdgeDefinition = {
@@ -130,6 +185,7 @@ const extend: EdgeDefinition = {
     arrowEnd: 'open',
   },
   umlLabel: '<<extend>>',
+  properties: connectionProperties,
 }
 
 const generalization: EdgeDefinition = {
@@ -140,6 +196,7 @@ const generalization: EdgeDefinition = {
     strokeWidth: 2,
     arrowEnd: 'triangle-hollow',
   },
+  properties: connectionProperties,
 }
 
 export const umlUseCaseRegistry: DiagramTypeRegistry = {
