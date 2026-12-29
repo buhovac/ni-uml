@@ -17,6 +17,7 @@ import type { OnResizeEnd } from '@vue-flow/node-resizer';
 import { computed, inject } from 'vue';
 import { EDITOR_CONTEXT_KEY } from '../../adapter/editor-context';
 import { umlUseCaseRegistry } from '../definitions';
+import InlineTextEditor from './InlineTextEditor.vue';
 import { dispatchResizeEnd } from './resize-handler';
 import { strokeStyleFor } from './selection-style';
 import UmlNodeHandles from './UmlNodeHandles.vue';
@@ -67,7 +68,9 @@ function onResizeEnd(event: OnResizeEnd): void {
                 padding: `${def.textPadding.y}px ${def.textPadding.x}px`,
             }"
         >
-            {{ props.data.label }}
+            <InlineTextEditor :element-id="props.id">{{
+                props.data.label
+            }}</InlineTextEditor>
         </div>
         <UmlNodeHandles :anchors="def.anchors" />
     </div>

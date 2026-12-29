@@ -16,7 +16,7 @@ import EditorCanvas from '@/editor/components/EditorCanvas.vue';
 import EditorDebugPanel from '@/editor/components/EditorDebugPanel.vue';
 import EditorToolbar from '@/editor/components/EditorToolbar.vue';
 import EditorTopBar from '@/editor/components/EditorTopBar.vue';
-import PropertiesPanelPlaceholder from '@/editor/components/PropertiesPanelPlaceholder.vue';
+import PropertiesPanel from '@/editor/components/PropertiesPanel.vue';
 
 const ctx = createEditorContext('Untitled diagram');
 provide(EDITOR_CONTEXT_KEY, ctx);
@@ -24,6 +24,7 @@ provide(EDITOR_CONTEXT_KEY, ctx);
 const handleKeydown = createKeyboardShortcutHandler(
     ctx.commandManager,
     ctx.selection,
+    ctx.connectionSelection,
 );
 
 onMounted(() => window.addEventListener('keydown', handleKeydown));
@@ -39,7 +40,7 @@ onUnmounted(() => window.removeEventListener('keydown', handleKeydown));
         <div class="flex min-h-0 flex-1">
             <EditorToolbar />
             <EditorCanvas />
-            <PropertiesPanelPlaceholder />
+            <PropertiesPanel />
         </div>
 
         <EditorDebugPanel />

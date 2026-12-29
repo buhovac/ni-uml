@@ -16,37 +16,51 @@
  * stroke/dash/marker/labela računaju se u edge-visuals.ts (čista funkcija,
  * unit testirana) umjesto inline u komponenti.
  *
- * PRIPREMA za P4 (ne puna implementacija, vidi P3b prompt): nevidljiva šira
+ * SELEKCIJA (P4): nevidljiva šira
  * putanja paralelno uz vidljivu liniju, standardni Vue Flow obrazac za
  * interaction hit-area (isto rade Vue Flow-ove ugrađene edge komponente
  * preko <BaseEdge>-ovog interactionWidth, samo ručno jer ne koristimo
  * BaseEdge — vidi napomenu gore). `.vue-flow__edges` ima
  * pointer-events:none (base stylesheet), pa vidljiva linija ostaje
  * neklikabilna; hit-area putanja eksplicitno dobije
- * pointer-events:stroke da NJU bude moguće pogoditi mišem. Namjerno NEMA
- * @click/@dblclick handlera — klik-select/delete za veze dolazi u P4
- * zajedno s properties panelom (treba odluka o kombinovanom element/edge
- * selection stateu).
+ * pointer-events:stroke da NJU bude moguće pogoditi mišem. Nema vlastitog
+ * @click handlera: klik bubbla do Vue Flow-ovog edge wrappera, koji ima
+ * ugrađenu selekciju; EditorCanvas.vue je ogleda u ctx.connectionSelection.
  */
 import type { EdgeProps } from '@vue-flow/core';
 import { computed } from 'vue';
-import type { ConnectionType } from '../../types/document';
+import type { ConnectionLabel, ConnectionType } from '../../types/document';
+import { layoutConnectionLabels } from '../connection-labels';
+import { CONNECTION_LABEL } from '../definitions';
+import { strokeStyleFor } from '../nodes/selection-style';
 import { edgeVisualFor } from './edge-visuals';
 
-const props = defineProps<EdgeProps<{ connectionType: ConnectionType }>>();
+const props =
+    defineProps<
+        EdgeProps<{ connectionType: ConnectionType; labels: ConnectionLabel[] }>
+    >();
 
 const visual = computed(() => edgeVisualFor(props.data.connectionType));
+const strokeStyle = computed(() =>
+    strokeStyleFor(visual.value, Boolean(props.selected)),
+);
 
 const pathD = computed(
     () =>
         `M ${props.sourceX} ${props.sourceY} L ${props.targetX} ${props.targetY}`,
 );
 
-/** Automatska UML labela (npr. '<<include>>') na sredini linije — isto pravilo kao svg-exporter.ts renderConnection(). */
-const labelPosition = computed(() => ({
-    x: props.sourceX + (props.targetX - props.sourceX) * 0.5,
-    y: props.sourceY + (props.targetY - props.sourceY) * 0.5 - 6,
-}));
+/** Korisničke + automatska UML labela — isti raspored kao svg-exporter.ts renderConnection(). */
+const labels = computed(() =>
+    layoutConnectionLabels(props.data.labels, visual.value.label).map((l) => ({
+        text: l.text,
+        x: props.sourceX + (props.targetX - props.sourceX) * l.position,
+        y:
+            props.sourceY +
+            (props.targetY - props.sourceY) * l.position +
+            l.offsetY,
+    })),
+);
 </script>
 
 <template>
@@ -61,22 +75,24 @@ const labelPosition = computed(() => ({
     <path
         :d="pathD"
         fill="none"
-        :stroke="visual.stroke"
-        :stroke-width="visual.strokeWidth"
+        :stroke="strokeStyle.stroke"
+        :stroke-width="strokeStyle.strokeWidth"
         :stroke-dasharray="visual.dashArray"
         :marker-end="visual.markerEnd"
         :data-testid="`connection-${id}`"
         :data-connection-type="data.connectionType"
+        :data-selected="Boolean(selected)"
     />
     <text
-        v-if="visual.label"
-        :x="labelPosition.x"
-        :y="labelPosition.y"
+        v-for="(label, index) in labels"
+        :key="index"
+        :x="label.x"
+        :y="label.y"
         text-anchor="middle"
-        font-size="11"
+        :font-size="CONNECTION_LABEL.fontSize"
         font-style="italic"
         fill="#222222"
     >
-        {{ visual.label }}
+        {{ label.text }}
     </text>
 </template>

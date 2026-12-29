@@ -25,12 +25,19 @@
  */
 import type { NodeProps } from '@vue-flow/core';
 import { computed } from 'vue';
-import { ACTOR_GEOMETRY } from '../definitions';
-import { umlUseCaseRegistry } from '../definitions';
+import {
+    ACTOR_GEOMETRY,
+    formatStereotype,
+    umlUseCaseRegistry,
+} from '../definitions';
+import InlineTextEditor from './InlineTextEditor.vue';
 import { strokeStyleFor } from './selection-style';
 import UmlNodeHandles from './UmlNodeHandles.vue';
 
-const props = defineProps<NodeProps<{ label: string; elementType: string }>>();
+const props =
+    defineProps<
+        NodeProps<{ label: string; stereotype?: string; elementType: string }>
+    >();
 
 const def = umlUseCaseRegistry.nodes['uml.actor'];
 const style = def.defaultStyle;
@@ -112,10 +119,15 @@ const legRightX = computed(() => width.value * 0.85);
             />
         </svg>
         <div
-            class="absolute inset-x-0 flex justify-center text-center text-xs font-medium text-neutral-800"
+            class="absolute inset-x-0 flex flex-col items-center text-center text-xs font-medium text-neutral-800"
             :style="{ top: `${g.figureHeightRatio * 100}%` }"
         >
-            {{ props.data.label }}
+            <span v-if="props.data.stereotype">{{
+                formatStereotype(props.data.stereotype)
+            }}</span>
+            <InlineTextEditor :element-id="props.id">{{
+                props.data.label
+            }}</InlineTextEditor>
         </div>
         <UmlNodeHandles :anchors="def.anchors" />
     </div>
