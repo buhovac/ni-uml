@@ -18,32 +18,14 @@ class DiagramFactory extends Factory
      */
     public function definition(): array
     {
-        $name = fake()->words(3, true);
+        $name = fake()->sentence(3);
 
         return [
             'project_id' => Project::factory(),
             'name' => $name,
             'diagram_type' => Diagram::TYPE_USE_CASE,
             'schema_version' => 1,
-            // Isti oblik kao createEmptyDocument() u editor/types/document.ts.
-            'document_json' => [
-                'schemaVersion' => 1,
-                'diagramType' => Diagram::TYPE_USE_CASE,
-                'metadata' => [
-                    'title' => $name,
-                    'createdAt' => '2026-01-01T00:00:00.000Z',
-                    'updatedAt' => '2026-01-01T00:00:00.000Z',
-                ],
-                'canvas' => [
-                    'width' => 2400,
-                    'height' => 1600,
-                    'background' => '#ffffff',
-                    'gridSize' => 20,
-                    'snapToGrid' => true,
-                ],
-                'elements' => [],
-                'connections' => [],
-            ],
+            'document_json' => Diagram::emptyDocument($name),
         ];
     }
 }
