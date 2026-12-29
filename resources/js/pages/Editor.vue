@@ -1,75 +1,109 @@
 <script setup lang="ts">
 /**
- * Trajna editor stranica (zamjenjuje bivši EditorSpike.vue — vidi CLAUDE.md
- * disciplinu opsega: privremene spike stranice se ne dograđuju, nego
- * zamjenjuju). Sama je tanka: sastavlja EditorContext i četiri zone,
- * cijela logika izmjene dokumenta živi u Command sustavu i adapteru.
+ * Editor dijagrama. Otvara se samo s dokumentom koji je prošao provjeru.
+ *
+ * Dokument se odmah nakon otvaranja briše iz Inertia propsa: oni ostaju u
+ * historiji preglednika, pa bi Back kasnije otvorio staru verziju, a Save
+ * njome prepisao noviju. Bez dokumenta se nakon Back uvijek traži svjež.
  */
-import { Head } from '@inertiajs/vue3';
-import { useVueFlow } from '@vue-flow/core';
-import { onMounted, onUnmounted, provide } from 'vue';
-import {
-    createEditorContext,
-    EDITOR_CONTEXT_KEY,
-} from '@/editor/adapter/editor-context';
-import { nudgeToCommand } from '@/editor/adapter/vueflow-adapter';
-import { createKeyboardShortcutHandler } from '@/editor/commands/keyboard-shortcuts';
-import EditorCanvas from '@/editor/components/EditorCanvas.vue';
-import EditorDebugPanel from '@/editor/components/EditorDebugPanel.vue';
-import EditorToolbar from '@/editor/components/EditorToolbar.vue';
-import EditorTopBar from '@/editor/components/EditorTopBar.vue';
-import PropertiesPanel from '@/editor/components/PropertiesPanel.vue';
+import { Head, Link, router } from '@inertiajs/vue3';
+import { computed, onMounted, shallowRef, watch } from 'vue';
+import type { DiagramWithDocument, Project } from '@/api/projects';
+import PageHeading from '@/components/PageHeading.vue';
+import { Button } from '@/components/ui/button';
+import EditorWorkspace from '@/editor/components/EditorWorkspace.vue';
 import { t } from '@/editor/i18n';
-import type { Vec2 } from '@/editor/types/document';
+import { loadDocument } from '@/editor/persistence/load-document';
+import type { LoadResult } from '@/editor/persistence/load-document';
+import { show } from '@/routes/projects';
 
-const ctx = createEditorContext(t.page.untitledDiagram);
-provide(EDITOR_CONTEXT_KEY, ctx);
+const props = defineProps<{
+    project: Project;
+    diagram: Omit<DiagramWithDocument, 'document'> & { document: unknown };
+}>();
 
-const { ariaLiveMessage } = useVueFlow(ctx.flowId);
+const loaded = shallowRef<LoadResult | null>(null);
+const requestFailed = shallowRef(false);
 
-function nudgeSelection(direction: Vec2, large: boolean): void {
-    const cmd = nudgeToCommand(ctx.selection.value, direction, large, ctx.doc);
+const problem = computed(() => {
+    if (requestFailed.value) {
+        return t.load.requestFailed;
+    }
 
-    if (!cmd) {
+    return loaded.value?.ok === false ? t.load[loaded.value.reason] : null;
+});
+
+function open(): void {
+    if (loaded.value || props.diagram.document === null) {
         return;
     }
 
-    ctx.commandManager.dispatch(cmd);
+    loaded.value = loadDocument(props.diagram.document);
 
-    const moved = ctx.doc.elements.find((e) => e.id === ctx.selection.value[0]);
-
-    if (moved) {
-        ariaLiveMessage.value = t.canvas.moved(
-            moved.position.x,
-            moved.position.y,
-        );
+    if (!loaded.value.ok) {
+        console.error('Diagram rejected:', loaded.value.details);
     }
 }
 
-const handleKeydown = createKeyboardShortcutHandler(
-    ctx.commandManager,
-    ctx.selection,
-    ctx.connectionSelection,
-    nudgeSelection,
-);
+function forgetDocument(): void {
+    router.replaceProp('diagram.document', null);
+}
 
-// `true` = capture faza, vidi createKeyboardShortcutHandler.
-onMounted(() => window.addEventListener('keydown', handleKeydown, true));
-onUnmounted(() => window.removeEventListener('keydown', handleKeydown, true));
+open();
+
+onMounted(() => {
+    if (loaded.value) {
+        forgetDocument();
+
+        return;
+    }
+
+    const fail = () => {
+        requestFailed.value = true;
+
+        return false;
+    };
+
+    router.reload({
+        only: ['diagram'],
+        onNetworkError: fail,
+        onHttpException: fail,
+    });
+});
+
+watch(
+    () => props.diagram.document,
+    (document) => {
+        if (document !== null && !loaded.value) {
+            open();
+            forgetDocument();
+        }
+    },
+);
 </script>
 
 <template>
-    <Head :title="t.page.title" />
+    <Head :title="diagram.name" />
 
-    <div data-testid="editor-page" class="flex h-screen flex-col">
-        <EditorTopBar />
-
-        <div class="flex min-h-0 flex-1">
-            <EditorToolbar />
-            <EditorCanvas />
-            <PropertiesPanel />
-        </div>
-
-        <EditorDebugPanel />
-    </div>
+    <EditorWorkspace
+        v-if="loaded?.ok"
+        :project="project"
+        :diagram="diagram"
+        :document="loaded.document"
+    />
+    <main
+        v-else
+        class="flex min-h-svh flex-col items-center justify-center gap-4 p-6 text-center"
+    >
+        <PageHeading>{{ diagram.name }}</PageHeading>
+        <p v-if="problem" role="alert" class="max-w-prose">{{ problem }}</p>
+        <p v-else role="status" class="text-muted-foreground">
+            {{ t.load.loading }}
+        </p>
+        <Button as-child>
+            <Link :href="show(project.id)">{{
+                t.load.backTo(project.name)
+            }}</Link>
+        </Button>
+    </main>
 </template>

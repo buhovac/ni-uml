@@ -55,7 +55,7 @@ describe('resizeEndToCommand', () => {
 
 describe('dispatchResizeEnd (resize-handler.ts, koristi ga UseCaseNode/SystemBoundaryNode/NoteNode)', () => {
   it('prevodi OnResizeEnd payload u ResizeElementCommand i dispatcha ga kroz ctx.commandManager', () => {
-    const ctx = createEditorContext('Test')
+    const ctx = createEditorContext(createEmptyDocument('Test'))
     ctx.commandManager.dispatch(new AddElementCommand(useCase('u1')))
 
     dispatchResizeEnd(

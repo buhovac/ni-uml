@@ -414,3 +414,18 @@ return
     el.position = { ...this.prev.position }
   }
 }
+
+/** Postavka platna je dio dokumenta, pa i ona ide kroz Command (undo, dirty). */
+export class SetSnapToGridCommand implements Command {
+  readonly name = 'SetSnapToGrid'
+
+  constructor(private readonly enabled: boolean) {}
+
+  execute(doc: DiagramDocument): void {
+    doc.canvas.snapToGrid = this.enabled
+  }
+
+  undo(doc: DiagramDocument): void {
+    doc.canvas.snapToGrid = !this.enabled
+  }
+}

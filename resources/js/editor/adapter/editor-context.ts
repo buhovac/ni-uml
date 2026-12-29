@@ -15,8 +15,8 @@
 import type { InjectionKey, Ref } from 'vue';
 import { reactive, ref } from 'vue';
 import { CommandManager } from '../commands/command';
+import type { Command } from '../commands/command';
 import type { ConnectionType, DiagramDocument } from '../types/document';
-import { createEmptyDocument } from '../types/document';
 import { projectEdges, projectNodes } from './vueflow-adapter';
 import type { VfEdge, VfNode } from './vueflow-adapter';
 
@@ -34,18 +34,23 @@ export interface EditorContext {
     activeConnectionType: Ref<ConnectionType>;
     canUndo: Ref<boolean>;
     canRedo: Ref<boolean>;
+    /** Dokument se razlikuje od zadnje spremljenog (vidi CommandManager.isDirty). */
+    isDirty: Ref<boolean>;
+    markSaved: (position: Command | null) => void;
     syncProjection: () => void;
 }
 
 export const EDITOR_CONTEXT_KEY: InjectionKey<EditorContext> =
     Symbol('editor-context');
 
-export function createEditorContext(documentTitle: string): EditorContext {
-    const doc = reactive(createEmptyDocument(documentTitle)) as DiagramDocument;
+/** Preuzima `document`: editor ga dalje mijenja. Undo povijest je prazna. */
+export function createEditorContext(document: DiagramDocument): EditorContext {
+    const doc = reactive(document) as DiagramDocument;
     const nodes = ref<VfNode[]>([]) as Ref<VfNode[]>;
     const edges = ref<VfEdge[]>([]) as Ref<VfEdge[]>;
     const canUndo = ref(false);
     const canRedo = ref(false);
+    const isDirty = ref(false);
 
     function syncProjection(): void {
         nodes.value = projectNodes(doc, nodes.value);
@@ -56,7 +61,13 @@ export function createEditorContext(documentTitle: string): EditorContext {
         syncProjection();
         canUndo.value = commandManager.canUndo;
         canRedo.value = commandManager.canRedo;
+        isDirty.value = commandManager.isDirty;
     });
+
+    function markSaved(position: Command | null): void {
+        commandManager.markSaved(position);
+        isDirty.value = commandManager.isDirty;
+    }
 
     syncProjection();
 
@@ -72,6 +83,8 @@ export function createEditorContext(documentTitle: string): EditorContext {
         activeConnectionType: ref<ConnectionType>('uml.association'),
         canUndo,
         canRedo,
+        isDirty,
+        markSaved,
         syncProjection,
     };
 }

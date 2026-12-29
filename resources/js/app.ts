@@ -4,9 +4,13 @@ import AppLayout from '@/layouts/AppLayout.vue';
 import AuthLayout from '@/layouts/AuthLayout.vue';
 import SettingsLayout from '@/layouts/settings/Layout.vue';
 import { initializeFlashToast } from '@/lib/flashToast';
+import { initializeHistoryGuard } from '@/lib/historyGuard';
 import { initializePageFocus } from '@/lib/pageFocus';
 
 const appName = import.meta.env.VITE_APP_NAME || 'Laravel';
+
+// Must be registered before Inertia's own Back/Forward listener...
+initializeHistoryGuard();
 
 createInertiaApp({
     title: (title) => (title ? `${title} - ${appName}` : appName),

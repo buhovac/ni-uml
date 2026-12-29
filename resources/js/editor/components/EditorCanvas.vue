@@ -44,7 +44,6 @@
  * node-resizer CSS-a je ovdje centraliziran (kao i core/controls CSS)
  * iako se komponenta koristi u node fajlovima.
  */
-import { Controls } from '@vue-flow/controls';
 import '@vue-flow/controls/dist/style.css';
 import { ConnectionMode, useVueFlow, VueFlow } from '@vue-flow/core';
 import type {
@@ -68,6 +67,7 @@ import ActorNode from '../uml-use-case/nodes/ActorNode.vue';
 import NoteNode from '../uml-use-case/nodes/NoteNode.vue';
 import SystemBoundaryNode from '../uml-use-case/nodes/SystemBoundaryNode.vue';
 import UseCaseNode from '../uml-use-case/nodes/UseCaseNode.vue';
+import CanvasControls from './CanvasControls.vue';
 
 const ctx = inject(EDITOR_CONTEXT_KEY)!;
 const { nodes, edges, activeConnectionType } = ctx;
@@ -163,7 +163,7 @@ function onConnect(connection: Connection): void {
             @node-double-click="onNodeDoubleClick"
             @connect="onConnect"
         >
-            <Controls />
+            <CanvasControls />
             <UmlEdgeMarkers />
 
             <template #node-uml-actor="nodeProps">

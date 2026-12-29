@@ -35,7 +35,7 @@ test('only the listed routes work without authentication', function () {
 
 test('guests are redirected to the login page', function (string $uri) {
     $this->get($uri)->assertRedirect(route('login'));
-})->with(['/', '/projects', '/editor', '/settings', '/settings/profile']);
+})->with(['/', '/projects', '/settings', '/settings/profile']);
 
 test('a guest is redirected from a project page', function () {
     $this->get(route('projects.show', Project::factory()->create()))->assertRedirect(route('login'));
@@ -45,9 +45,8 @@ test('home leads a logged in user to projects', function () {
     $this->actingAs(User::factory()->create())->get(route('home'))->assertRedirect(route('projects.index'));
 });
 
-test('a logged in user can open the editor', function () {
-    $this->actingAs(User::factory()->create())->get(route('editor'))->assertOk()
-        ->assertInertia(fn (Assert $page) => $page->component('Editor'));
+test('the standalone editor is gone', function () {
+    $this->actingAs(User::factory()->create())->get('/editor')->assertNotFound();
 });
 
 test('an unknown address shows the error page, also to guests', function () {

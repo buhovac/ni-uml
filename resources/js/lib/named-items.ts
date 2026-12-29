@@ -25,3 +25,9 @@ const dateTime = new Intl.DateTimeFormat('en', {
 export function formatDateTime(iso: string): string {
     return dateTime.format(new Date(iso));
 }
+
+const time = new Intl.DateTimeFormat('en', { timeStyle: 'medium' });
+
+export function formatTime(iso: string): string {
+    return time.format(new Date(iso));
+}
