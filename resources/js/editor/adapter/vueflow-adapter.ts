@@ -15,6 +15,7 @@
 import type { Command } from '../commands/command'
 import {
   ChangeParentCommand,
+  CompositeCommand,
   MoveElementsCommand,
   ResizeElementCommand
 
@@ -264,6 +265,69 @@ continue
   }
 
   return commands
+}
+
+/** Korak strelice kad je snap-to-grid isključen (inače gridSize). */
+const FREE_NUDGE_STEP = 5
+/** Shift+strelica: koliko koraka odjednom. */
+const LARGE_NUDGE_FACTOR = 4
+
+/**
+ * Strelica na tipkovnici → jedan Command za cijelu selekciju, ili null ako
+ * nema šta pomaknuti. Prolazi kroz dragStopToCommands, pa ulazak/izlazak iz
+ * boundaryja radi isto kao mišem.
+ *
+ * Uz snap element ide na sljedeću liniju mreže u smjeru strelice, u apsolutnim
+ * koordinatama (kao Vue Flow drag). Kod više elemenata pomak određuje prvi, da
+ * međusobni raspored ostane isti.
+ */
+export function nudgeToCommand(
+  ids: string[],
+  direction: Vec2,
+  large: boolean,
+  doc: DiagramDocument,
+): Command | null {
+  const byId = elementsById(doc)
+  const idSet = new Set(ids)
+  // Dijete odabranog parenta pomiče se zajedno s njim — ne pomiči ga dvaput.
+  const moved = doc.elements.filter(
+    (el) => idSet.has(el.id) && !(el.parentId && idSet.has(el.parentId)),
+  )
+
+  if (moved.length === 0) {
+    return null
+  }
+
+  const { snapToGrid, gridSize } = doc.canvas
+  const steps = large ? LARGE_NUDGE_FACTOR : 1
+  const origin = absolutePosition(moved[0], byId)
+
+  const delta = (from: number, sign: number): number => {
+    if (sign === 0) {
+      return 0
+    }
+
+    if (!snapToGrid) {
+      return sign * steps * FREE_NUDGE_STEP
+    }
+
+    const line =
+      sign > 0 ? Math.floor(from / gridSize) : Math.ceil(from / gridSize)
+
+    return (line + sign * steps) * gridSize - from
+  }
+
+  const dx = delta(origin.x, direction.x)
+  const dy = delta(origin.y, direction.y)
+  const commands = dragStopToCommands(
+    moved.map((el) => ({
+      id: el.id,
+      position: { x: el.position.x + dx, y: el.position.y + dy },
+    })),
+    doc,
+  )
+
+  return commands.length === 1 ? commands[0] : new CompositeCommand(commands)
 }
 
 /** Node-resizer resize-end → ResizeElementCommand. */

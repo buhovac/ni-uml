@@ -8,12 +8,20 @@
  */
 import { ref } from 'vue'
 import type { Ref } from 'vue'
+import type { Vec2 } from '../types/document'
 import type { CommandManager } from './command'
 import { DeleteConnectionCommand, DeleteElementsCommand } from './commands'
 
 export type SelectionState = Ref<string[]>
 
 const EDITABLE_TAGS = new Set(['INPUT', 'TEXTAREA', 'SELECT'])
+
+const ARROW_DIRECTIONS: Record<string, Vec2> = {
+  ArrowUp: { x: 0, y: -1 },
+  ArrowDown: { x: 0, y: 1 },
+  ArrowLeft: { x: -1, y: 0 },
+  ArrowRight: { x: 1, y: 0 },
+}
 
 /**
  * Ne obrađuje prečace dok je korisnik u polju za unos (input/textarea/
@@ -39,14 +47,43 @@ function isEditingText(target: EventTarget | null): boolean {
  *  - Cmd/Ctrl+Shift+Z → redo
  *  - Delete/Backspace → briše odabrane elemente i/ili veze (jedan Command)
  *  - Escape → prazni selekciju
+ *  - strelice → `onNudge` za odabrane elemente (Shift = veći korak)
+ *
+ * Mora se zakačiti u CAPTURE fazi: Vue Flow na strelice sam pomiče čvorove u
+ * svom storeu, mimo modela (ADR-0002), pa događaj ne smije stići do njega.
  */
 export function createKeyboardShortcutHandler(
   commandManager: CommandManager,
   selection: SelectionState,
   connectionSelection: SelectionState = ref([]),
+  onNudge?: (direction: Vec2, large: boolean) => void,
 ): (event: KeyboardEvent) => void {
   return function handleKeydown(event: KeyboardEvent): void {
     if (isEditingText(event.target)) {
+      return
+    }
+
+    const direction = ARROW_DIRECTIONS[event.key]
+
+    if (direction) {
+      if (selection.value.length === 0) {
+        return
+      }
+
+      event.stopPropagation()
+
+      // Cmd/Ctrl/Alt+strelica pripadaju browseru, ne editoru.
+      if (event.metaKey || event.ctrlKey || event.altKey) {
+        return
+      }
+
+      event.preventDefault()
+
+      // Jedan pritisak = jedan Command: držanje tipke ne puni undo history.
+      if (!event.repeat) {
+        onNudge?.(direction, event.shiftKey)
+      }
+
       return
     }
 

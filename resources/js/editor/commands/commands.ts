@@ -359,6 +359,26 @@ return
 
 /* ------------------------------------------------------------------ */
 
+/** Više commanda kao JEDAN korak u undo historyju. */
+export class CompositeCommand implements Command {
+  readonly name = 'composite'
+  constructor(private readonly commands: Command[]) {}
+
+  execute(doc: DiagramDocument): void {
+    for (const cmd of this.commands) {
+      cmd.execute(doc)
+    }
+  }
+
+  undo(doc: DiagramDocument): void {
+    for (const cmd of [...this.commands].reverse()) {
+      cmd.undo(doc)
+    }
+  }
+}
+
+/* ------------------------------------------------------------------ */
+
 /** Drop u/iz system boundaryja (UC06 alternativni tijek). */
 export class ChangeParentCommand implements Command {
   readonly name = 'change-parent'
