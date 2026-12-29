@@ -8,7 +8,7 @@ public), adopcija, kontribucije, self-hosting. Copyleft SaaS zaštita nije cilj.
 
 ## Odluka
 **MIT licenca.** Razlozi: najjednostavnija za razumijevanje i kontribuciju,
-usklađena s cijelim ekosistemom projekta (Vue Flow, Vue, Pinia, Ajv, Laravel —
+usklađena s cijelim ekosistemom projekta (Vue Flow, Vue, Ajv, Laravel —
 svi MIT), bez trenja za korporativne i edukacijske korisnike.
 
 Razmatrano: Apache-2.0 (eksplicitni patent grant) — odbačeno radi
