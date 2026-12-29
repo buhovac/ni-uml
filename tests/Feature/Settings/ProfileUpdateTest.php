@@ -33,6 +33,31 @@ test('profile information can be updated', function () {
     expect($user->email_verified_at)->toBeNull();
 });
 
+test('a new email is stored in lowercase and still works for login', function () {
+    $user = User::factory()->create();
+
+    $this->actingAs($user)->patch(route('profile.update'), [
+        'name' => $user->name,
+        'email' => 'Ana.Novak@Example.COM',
+    ])->assertSessionHasNoErrors();
+
+    expect($user->refresh()->email)->toBe('ana.novak@example.com');
+
+    auth()->logout();
+    $this->post(route('login.store'), ['email' => 'Ana.Novak@Example.COM', 'password' => 'password']);
+    $this->assertAuthenticatedAs($user);
+});
+
+test('an email taken in another letter case is rejected', function () {
+    User::factory()->create(['email' => 'taken@example.com']);
+    $user = User::factory()->create();
+
+    $this->actingAs($user)->patch(route('profile.update'), [
+        'name' => $user->name,
+        'email' => 'TAKEN@example.com',
+    ])->assertSessionHasErrors('email');
+});
+
 test('email verification status is unchanged when the email address is unchanged', function () {
     $user = User::factory()->create();
 

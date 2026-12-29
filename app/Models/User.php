@@ -55,6 +55,15 @@ class User extends Authenticatable implements PasskeyUser
     }
 
     /**
+     * Osobni workspace. Napravi ga ako ga račun još nema (npr. seedani korisnik).
+     */
+    public function personalWorkspace(): Workspace
+    {
+        return Workspace::query()->whereBelongsTo($this, 'owner')->oldest()->first()
+            ?? $this->createPersonalWorkspace();
+    }
+
+    /**
      * Svaki korisnik dobije osobni workspace čiji je vlasnik (ADR-0006).
      */
     public function createPersonalWorkspace(): Workspace

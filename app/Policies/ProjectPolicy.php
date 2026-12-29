@@ -4,7 +4,11 @@ namespace App\Policies;
 
 use App\Models\Project;
 use App\Models\User;
+use Illuminate\Auth\Access\Response;
 
+/**
+ * Tuđi projekt vraća 404, ne 403, da se ne otkriva da postoji.
+ */
 class ProjectPolicy
 {
     /**
@@ -15,7 +19,7 @@ class ProjectPolicy
         return true;
     }
 
-    public function view(User $user, Project $project): bool
+    public function view(User $user, Project $project): Response
     {
         return $this->owns($user, $project);
     }
@@ -25,28 +29,30 @@ class ProjectPolicy
         return true;
     }
 
-    public function update(User $user, Project $project): bool
+    public function update(User $user, Project $project): Response
     {
         return $this->owns($user, $project);
     }
 
-    public function delete(User $user, Project $project): bool
+    public function delete(User $user, Project $project): Response
     {
         return $this->owns($user, $project);
     }
 
-    public function restore(User $user, Project $project): bool
+    public function restore(User $user, Project $project): Response
     {
         return $this->owns($user, $project);
     }
 
-    public function forceDelete(User $user, Project $project): bool
+    public function forceDelete(User $user, Project $project): Response
     {
         return $this->owns($user, $project);
     }
 
-    private function owns(User $user, Project $project): bool
+    private function owns(User $user, Project $project): Response
     {
-        return $project->user_id === $user->id;
+        return $project->user_id === $user->id
+            ? Response::allow()
+            : Response::denyAsNotFound();
     }
 }

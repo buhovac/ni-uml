@@ -5,10 +5,22 @@ namespace App\Http\Requests\Settings;
 use App\Concerns\ProfileValidationRules;
 use Illuminate\Contracts\Validation\ValidationRule;
 use Illuminate\Foundation\Http\FormRequest;
+use Illuminate\Support\Str;
 
 class ProfileUpdateRequest extends FormRequest
 {
     use ProfileValidationRules;
+
+    /**
+     * Prijava traži email malim slovima (fortify.lowercase_usernames), pa ga
+     * tako i spremamo. Prije validacije, da `unique` uspoređuje isti oblik.
+     */
+    protected function prepareForValidation(): void
+    {
+        if (is_string($this->input('email'))) {
+            $this->merge(['email' => Str::lower($this->input('email'))]);
+        }
+    }
 
     /**
      * Get the validation rules that apply to the request.
