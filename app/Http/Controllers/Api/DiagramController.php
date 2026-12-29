@@ -23,12 +23,7 @@ class DiagramController extends Controller
     public function index(Project $project): AnonymousResourceCollection
     {
         return DiagramResource::collection(
-            $project->diagrams()
-                // Bez document_json: dokument može imati i 2 MB.
-                ->select(Diagram::METADATA_COLUMNS)
-                ->latest('updated_at')
-                ->orderBy('id')
-                ->get(),
+            $project->diagrams()->metadataRecentFirst()->get(),
         );
     }
 
