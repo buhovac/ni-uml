@@ -1,10 +1,11 @@
 import { describe, expect, it } from 'vitest'
 import { ref } from 'vue'
 import { CommandManager } from '../commands/command'
-import { AddElementCommand } from '../commands/commands'
+import { AddConnectionCommand, AddElementCommand } from '../commands/commands'
 import { createKeyboardShortcutHandler } from '../commands/keyboard-shortcuts'
 import { createEmptyDocument } from '../types/document'
 import type { ActorElement } from '../types/document'
+import { createConnection } from '../uml-use-case/factory'
 
 const actor = (id: string): ActorElement => ({
   id,
@@ -112,4 +113,86 @@ describe('createKeyboardShortcutHandler', () => {
     expect(doc.elements).toHaveLength(1)
     expect(selection.value).toEqual(['a1'])
   })
+
+  it.each(['INPUT', 'TEXTAREA', 'SELECT'])(
+    'nijedan prečac ne djeluje na dijagram dok je fokus u %s',
+    (tagName) => {
+      const { doc, cm, selection, connectionSelection, handle } =
+        setupConnected()
+      connectionSelection.value = ['c1']
+      const target = { tagName }
+
+      handle(makeEvent({ key: 'Delete', target }))
+      handle(makeEvent({ key: 'Backspace', target }))
+      handle(makeEvent({ key: 'Escape', target }))
+      handle(makeEvent({ key: 'z', ctrlKey: true, target }))
+
+      expect(doc.connections).toHaveLength(1)
+      expect(connectionSelection.value).toEqual(['c1'])
+
+      cm.undo()
+      handle(makeEvent({ key: 'z', ctrlKey: true, shiftKey: true, target }))
+      expect(doc.connections).toHaveLength(0)
+      expect(selection.value).toEqual([])
+    },
+  )
+
+  it('Delete briše odabranu vezu, undo je vraća, redo ponovo briše', () => {
+    const { doc, cm, connectionSelection, handle } = setupConnected()
+    connectionSelection.value = ['c1']
+
+    handle(makeEvent({ key: 'Delete' }))
+    expect(doc.connections).toHaveLength(0)
+    expect(doc.elements).toHaveLength(2)
+    expect(connectionSelection.value).toEqual([])
+
+    cm.undo()
+    expect(doc.connections.map((c) => c.id)).toEqual(['c1'])
+
+    cm.redo()
+    expect(doc.connections).toHaveLength(0)
+  })
+
+  it('mješovita selekcija briše se kao jedan undo korak', () => {
+    const { doc, cm, selection, connectionSelection, handle } =
+      setupConnected()
+    cm.dispatch(new AddElementCommand(actor('a3')))
+    selection.value = ['a3']
+    connectionSelection.value = ['c1']
+
+    handle(makeEvent({ key: 'Backspace' }))
+    expect(doc.elements.map((e) => e.id)).toEqual(['a1', 'a2'])
+    expect(doc.connections).toHaveLength(0)
+
+    cm.undo()
+    expect(doc.elements).toHaveLength(3)
+    expect(doc.connections).toHaveLength(1)
+  })
 })
+
+function setupConnected() {
+  const doc = createEmptyDocument('Test')
+  const cm = new CommandManager(doc)
+  cm.dispatch(new AddElementCommand(actor('a1')))
+  cm.dispatch(new AddElementCommand(actor('a2')))
+  cm.dispatch(
+    new AddConnectionCommand({
+      ...createConnection(
+        'uml.association',
+        { elementId: 'a1', anchorId: 'right' },
+        { elementId: 'a2', anchorId: 'left' },
+      ),
+      id: 'c1',
+    }),
+  )
+  const selection = ref<string[]>([])
+  const connectionSelection = ref<string[]>([])
+
+  return {
+    doc,
+    cm,
+    selection,
+    connectionSelection,
+    handle: createKeyboardShortcutHandler(cm, selection, connectionSelection),
+  }
+}
