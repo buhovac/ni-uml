@@ -214,25 +214,24 @@ erDiagram
         string password
     }
     WORKSPACES {
-        bigint id PK
+        uuid id PK
         bigint owner_id FK
         string name
     }
     WORKSPACE_MEMBERS {
-        bigint id PK
-        bigint workspace_id FK
-        bigint user_id FK
+        uuid workspace_id PK, FK
+        bigint user_id PK, FK
         string role
     }
     PROJECTS {
-        bigint id PK
-        bigint workspace_id FK
+        uuid id PK
+        uuid workspace_id FK
+        bigint user_id FK
         string name
-        string visibility
     }
     DIAGRAMS {
-        bigint id PK
-        bigint project_id FK
+        uuid id PK
+        uuid project_id FK
         string name
         string diagram_type
         int schema_version
@@ -329,6 +328,9 @@ php artisan key:generate
 #   -e POSTGRES_DB=ni_uml -p 5432:5432 postgres:16
 php artisan migrate
 
+# Public registration is disabled — create an account from the console
+php artisan app:create-user
+
 # Run (dev)
 composer run dev   # or: php artisan serve + npm run dev
 ```
@@ -347,7 +349,7 @@ The application runs on [Laravel Herd](https://herd.laravel.com) in development,
 npm run test:unit      # Vitest — commands, model, geometry, serialization, export
 npm run types:check    # vue-tsc
 npm run lint:check     # ESLint
-php artisan test       # Pest
+php artisan test       # Pest — needs an empty PostgreSQL database `ni_uml_testing`
 npm run test:e2e       # Playwright
 ```
 

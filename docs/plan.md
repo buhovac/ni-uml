@@ -222,6 +222,18 @@ spremljenog UML dijagrama radi u stvarnoj bazi (PostgreSQL).
 
 **Procjena:** 1–2 tjedna.
 
+> **Status: u toku.**
+>
+> - [x] **P6a** — PostgreSQL kao jedina baza (dev i testovi), tablice
+>   `workspaces`, `workspace_members`, `projects`, `diagrams`, modeli, policies po
+>   vlasniku projekta, osobni workspace uz svaki račun.
+> - [ ] **P6b** — CRUD projekata i dijagrama (Inertia)
+> - [ ] **P6c** — spajanje editora na backend, zaštita rute `/editor`
+>
+> **Izmjena opsega (P6a):** javna registracija je ugašena; račune otvara
+> `php artisan app:create-user`. „Registracija” u kriteriju završetka znači
+> otvaranje računa tom komandom.
+
 ---
 
 ## Etapa 9 — Autosave, optimistic locking, recovery konflikata
