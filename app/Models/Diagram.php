@@ -32,7 +32,8 @@ class Diagram extends Model
     /** @use HasFactory<DiagramFactory> */
     use HasFactory, HasUuids, SoftDeletes;
 
-    public const TYPE_USE_CASE = 'use_case';
+    /** Ista vrijednost kao `diagramType` u dokumentu. */
+    public const TYPE_USE_CASE = 'uml-use-case';
 
     /**
      * The model's default values for attributes.

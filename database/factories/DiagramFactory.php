@@ -28,7 +28,7 @@ class DiagramFactory extends Factory
             // Isti oblik kao createEmptyDocument() u editor/types/document.ts.
             'document_json' => [
                 'schemaVersion' => 1,
-                'diagramType' => 'uml-use-case',
+                'diagramType' => Diagram::TYPE_USE_CASE,
                 'metadata' => [
                     'title' => $name,
                     'createdAt' => '2026-01-01T00:00:00.000Z',

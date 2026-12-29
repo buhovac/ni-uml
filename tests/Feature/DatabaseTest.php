@@ -49,6 +49,13 @@ test('a nested document survives a JSONB round trip', function () {
         ->and(Diagram::where('document_json->elements->0->type', 'uml.actor')->count())->toBe(1);
 });
 
+test('diagram_type matches the type inside the document', function () {
+    $diagram = Diagram::factory()->create()->fresh();
+
+    expect($diagram->diagram_type)->toBe('uml-use-case')
+        ->and($diagram->document_json['diagramType'])->toBe($diagram->diagram_type);
+});
+
 test('a new diagram starts at version 1', function () {
     $diagram = Diagram::factory()->create();
 
