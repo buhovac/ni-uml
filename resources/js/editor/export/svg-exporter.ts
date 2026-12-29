@@ -15,7 +15,13 @@ import type {
   DiagramDocument,
   DiagramElement,
 } from '../types/document'
-import { ACTOR_GEOMETRY, UML_FONT } from '../uml-use-case/definitions'
+import { layoutConnectionLabels } from '../uml-use-case/connection-labels'
+import {
+  ACTOR_GEOMETRY,
+  CONNECTION_LABEL,
+  formatStereotype,
+  UML_FONT,
+} from '../uml-use-case/definitions'
 import {
   lineHeight,
   wrapText,
@@ -149,7 +155,16 @@ function renderElement(
         `<line x1="${fmt(cx)}" y1="${fmt(hipY)}" x2="${fmt(abs.x + el.size.width * 0.85)}" y2="${fmt(abs.y + figureH)}" ${s}/>`,
       ].join('')
       const labelY = abs.y + figureH + lineHeight(font)
-      const label = `<text x="${fmt(cx)}" y="${fmt(labelY)}" text-anchor="middle" font-size="${font.size}">${esc(el.data.label)}</text>`
+      // Stereotip (ako postoji) ide u prvi red, naziv ispod njega.
+      const label = [
+        ...(el.data.stereotype ? [formatStereotype(el.data.stereotype)] : []),
+        el.data.label,
+      ]
+        .map(
+          (line, i) =>
+            `<text x="${fmt(cx)}" y="${fmt(labelY + i * lineHeight(font))}" text-anchor="middle" font-size="${font.size}">${esc(line)}</text>`,
+        )
+        .join('')
 
       return group(el.id, figure + label)
     }
@@ -238,18 +253,12 @@ return `<!-- dangling connection ${esc(conn.id)} -->`
   const line = `<line x1="${fmt(p1.x)}" y1="${fmt(p1.y)}" x2="${fmt(p2.x)}" y2="${fmt(p2.y)}" stroke="${esc(style.stroke)}" stroke-width="${style.strokeWidth}"${dash}${marker}/>`
 
   // Labele: eksplicitne + automatska UML labela iz definicije.
-  const labels = [...conn.labels]
-
-  if (edgeDef?.umlLabel && !labels.some((l) => l.text === edgeDef.umlLabel)) {
-    labels.push({ text: edgeDef.umlLabel, position: 0.5 })
-  }
-
-  const labelSvg = labels
+  const labelSvg = layoutConnectionLabels(conn.labels, edgeDef?.umlLabel)
     .map((l) => {
       const lx = p1.x + (p2.x - p1.x) * l.position
-      const ly = p1.y + (p2.y - p1.y) * l.position - 6
+      const ly = p1.y + (p2.y - p1.y) * l.position + l.offsetY
 
-      return `<text x="${fmt(lx)}" y="${fmt(ly)}" text-anchor="middle" font-size="${UML_FONT.size - 1}" font-style="italic">${esc(l.text)}</text>`
+      return `<text x="${fmt(lx)}" y="${fmt(ly)}" text-anchor="middle" font-size="${CONNECTION_LABEL.fontSize}" font-style="italic">${esc(l.text)}</text>`
     })
     .join('')
 

@@ -1,7 +1,7 @@
 <script setup lang="ts">
 /**
- * Kolabirajući "Debug" panel — sirovi JSON model dokumenta, koristan dok
- * ne postoji properties panel (P4). Zatvoren po defaultu da ne guli prostor
+ * Kolabirajući "Debug" panel — sirovi JSON model dokumenta, koristan za
+ * razvoj. Zatvoren po defaultu da ne guli prostor
  * canvasu; kad je otvoren, ograničen na max-h s vlastitim scrollom.
  *
  * `mounted` guard: doc.metadata.createdAt/updatedAt su generirani s

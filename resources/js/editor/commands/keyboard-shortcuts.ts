@@ -6,17 +6,18 @@
  * Puni selection UI (klik, marquee, shift-click...) dolazi u kasnijem paketu
  * (P3b) — ovdje selection state je namjerno minimalan: samo niz ID-eva.
  */
+import { ref } from 'vue'
 import type { Ref } from 'vue'
 import type { CommandManager } from './command'
-import { DeleteElementsCommand } from './commands'
+import { DeleteConnectionCommand, DeleteElementsCommand } from './commands'
 
 export type SelectionState = Ref<string[]>
 
-const EDITABLE_TAGS = new Set(['INPUT', 'TEXTAREA'])
+const EDITABLE_TAGS = new Set(['INPUT', 'TEXTAREA', 'SELECT'])
 
 /**
- * Ne obrađuje prečace dok korisnik tipka u polje (input/textarea/
- * contenteditable). Duck-typing umjesto `instanceof HTMLElement` da modul
+ * Ne obrađuje prečace dok je korisnik u polju za unos (input/textarea/
+ * select/contenteditable). Duck-typing umjesto `instanceof HTMLElement` da modul
  * ostane testabilan bez DOM-a (vitest environment ovog projekta je 'node').
  */
 function isEditingText(target: EventTarget | null): boolean {
@@ -36,12 +37,13 @@ function isEditingText(target: EventTarget | null): boolean {
  * Vraća handler koji se zakači na @keydown. Rukuje:
  *  - Cmd/Ctrl+Z → undo
  *  - Cmd/Ctrl+Shift+Z → redo
- *  - Delete/Backspace → briše selekciju (samo ako nije prazna)
+ *  - Delete/Backspace → briše odabrane elemente i/ili veze (jedan Command)
  *  - Escape → prazni selekciju
  */
 export function createKeyboardShortcutHandler(
   commandManager: CommandManager,
   selection: SelectionState,
+  connectionSelection: SelectionState = ref([]),
 ): (event: KeyboardEvent) => void {
   return function handleKeydown(event: KeyboardEvent): void {
     if (isEditingText(event.target)) {
@@ -65,19 +67,28 @@ export function createKeyboardShortcutHandler(
     }
 
     if (event.key === 'Delete' || event.key === 'Backspace') {
-      if (selection.value.length === 0) {
+      const elementIds = [...selection.value]
+      const connectionIds = [...connectionSelection.value]
+
+      if (elementIds.length === 0 && connectionIds.length === 0) {
         return
       }
 
       event.preventDefault()
-      commandManager.dispatch(new DeleteElementsCommand([...selection.value]))
+      commandManager.dispatch(
+        elementIds.length === 0 && connectionIds.length === 1
+          ? new DeleteConnectionCommand(connectionIds[0])
+          : new DeleteElementsCommand(elementIds, connectionIds),
+      )
       selection.value = []
+      connectionSelection.value = []
 
       return
     }
 
     if (event.key === 'Escape') {
       selection.value = []
+      connectionSelection.value = []
     }
   }
 }

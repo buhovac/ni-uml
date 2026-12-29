@@ -33,7 +33,7 @@
  * Flow-ova UGRAĐENA logika (handleNodeClick/onPaneClick u izvoru) — nije
  * gated iza apply-default, radi već "besplatno". Mi samo SINHRONIZUJEMO
  * ctx.selection (dijeljen s tipkovničkim prečacima) iz Vue Flow-ovog
- * getSelectedNodes, i node komponente čitaju props.selected za vizuelnu
+ * getSelectedNodes/getSelectedEdges, i node komponente čitaju props.selected za vizuelnu
  * oznaku (nema paralelnog selection sistema).
  *
  * RESIZE (P3c): <NodeResizer> se renderira UNUTAR svake node komponente
@@ -52,6 +52,7 @@ import type {
     EdgeChange,
     NodeChange,
     NodeDragEvent,
+    NodeMouseEvent,
 } from '@vue-flow/core';
 import '@vue-flow/core/dist/style.css';
 import '@vue-flow/core/dist/theme-default.css';
@@ -71,15 +72,42 @@ import UseCaseNode from '../uml-use-case/nodes/UseCaseNode.vue';
 const ctx = inject(EDITOR_CONTEXT_KEY)!;
 const { nodes, edges, activeConnectionType } = ctx;
 
-const { applyNodeChanges, applyEdgeChanges, getSelectedNodes } = useVueFlow(
-    ctx.flowId,
-);
+const {
+    applyNodeChanges,
+    applyEdgeChanges,
+    getSelectedNodes,
+    getSelectedEdges,
+    removeSelectedElements,
+} = useVueFlow(ctx.flowId);
 
 // Vue Flow-ova selekcija je ugrađena (radi bez apply-default) — samo je
-// ogledamo u ctx.selection da keyboard-shortcuts.ts ima na čemu raditi.
-watch(getSelectedNodes, (selected) => {
-    ctx.selection.value = selected.map((n) => n.id);
-});
+// ogledamo u ctx da keyboard-shortcuts.ts i properties panel imaju na čemu
+// raditi. Jedan watch za oboje: prelaz čvor → veza mora biti atomičan.
+watch(
+    [getSelectedNodes, getSelectedEdges],
+    ([selectedNodes, selectedEdges]) => {
+        ctx.selection.value = selectedNodes.map((n) => n.id);
+        ctx.connectionSelection.value = selectedEdges.map((e) => e.id);
+    },
+);
+
+// Obrnuti smjer samo za pražnjenje (Escape), da oznaka na canvasu ne ostane
+// upaljena dok panel tvrdi da ništa nije odabrano.
+watch(
+    [ctx.selection, ctx.connectionSelection],
+    ([elementIds, connectionIds]) => {
+        const hasSelection =
+            getSelectedNodes.value.length + getSelectedEdges.value.length > 0;
+
+        if (!elementIds.length && !connectionIds.length && hasSelection) {
+            removeSelectedElements();
+        }
+    },
+);
+
+function onNodeDoubleClick({ node }: NodeMouseEvent): void {
+    ctx.editingElementId.value = node.id;
+}
 
 function onNodesChange(changes: NodeChange[]): void {
     applyNodeChanges(changes);
@@ -132,6 +160,7 @@ function onConnect(connection: Connection): void {
             @nodes-change="onNodesChange"
             @edges-change="onEdgesChange"
             @node-drag-stop="onNodeDragStop"
+            @node-double-click="onNodeDoubleClick"
             @connect="onConnect"
         >
             <Controls />

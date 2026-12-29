@@ -1,6 +1,7 @@
 import type {
   ConnectionLabel,
   ConnectionStyle,
+  ConnectionType,
   DiagramConnection,
   DiagramDocument,
   DiagramElement,
@@ -8,6 +9,23 @@ import type {
   Vec2,
 } from '../types/document'
 import type { Command } from './command'
+
+/**
+ * Kopija JSON podataka modela. NE structuredClone: dokument je u aplikaciji
+ * Vue `reactive`, a structuredClone baca DataCloneError nad Proxyjem.
+ */
+const cloneJson = <T>(value: T): T => JSON.parse(JSON.stringify(value)) as T
+
+/** Kao Object.assign, ali `undefined` u patchu UKLANJA ključ. */
+function applyPatch(target: object, patch: Record<string, unknown>): void {
+  for (const [key, value] of Object.entries(patch)) {
+    if (value === undefined) {
+      Reflect.deleteProperty(target, key)
+    } else {
+      Reflect.set(target, key, value)
+    }
+  }
+}
 
 /* ------------------------------------------------------------------ */
 
@@ -116,16 +134,16 @@ return
 }
 
     this.before ??= {
-      data: structuredClone(el.data),
-      style: structuredClone(el.style),
+      data: cloneJson(el.data),
+      style: cloneJson(el.style),
     }
 
     if (this.patch.data) {
-Object.assign(el.data as object, this.patch.data)
+applyPatch(el.data, this.patch.data)
 }
 
     if (this.patch.style) {
-Object.assign(el.style, this.patch.style)
+applyPatch(el.style, this.patch.style)
 }
   }
 
@@ -136,8 +154,8 @@ Object.assign(el.style, this.patch.style)
 return
 }
 
-    el.data = structuredClone(this.before.data) as typeof el.data
-    el.style = structuredClone(this.before.style) as typeof el.style
+    el.data = cloneJson(this.before.data) as typeof el.data
+    el.style = cloneJson(this.before.style) as typeof el.style
   }
 }
 
@@ -147,7 +165,9 @@ return
  * Brisanje elemenata:
  *  - uklanja i sve veze koje ih referenciraju (BR05);
  *  - djeci obrisanog containera skida parentId i preračunava
- *    poziciju u apsolutnu (zadržavamo djecu — UX odluka za MVP).
+ *    poziciju u apsolutnu (zadržavamo djecu — UX odluka za MVP);
+ *  - opcionalno briše i eksplicitno odabrane veze, da mješovita selekcija
+ *    ostane JEDAN korak u undo historyju.
  */
 export class DeleteElementsCommand implements Command {
   readonly name = 'delete-elements'
@@ -159,19 +179,27 @@ export class DeleteElementsCommand implements Command {
   private reparented: { id: string; prevParentId: string; prevPosition: Vec2 }[] =
     []
 
-  constructor(private readonly ids: string[]) {}
+  constructor(
+    private readonly ids: string[],
+    private readonly connectionIds: string[] = [],
+  ) {}
 
   execute(doc: DiagramDocument): void {
     this.removedElements = []
     this.removedConnections = []
     this.reparented = []
     const idSet = new Set(this.ids)
+    const connectionIdSet = new Set(this.connectionIds)
 
-    // 1) veze prema obrisanim elementima
+    // 1) veze prema obrisanim elementima i eksplicitno odabrane veze
     for (let i = doc.connections.length - 1; i >= 0; i--) {
       const c = doc.connections[i]
 
-      if (idSet.has(c.source.elementId) || idSet.has(c.target.elementId)) {
+      if (
+        connectionIdSet.has(c.id) ||
+        idSet.has(c.source.elementId) ||
+        idSet.has(c.target.elementId)
+      ) {
         this.removedConnections.push({ connection: c, index: i })
         doc.connections.splice(i, 1)
       }
@@ -272,14 +300,19 @@ return
 
 /* ------------------------------------------------------------------ */
 
-/** Generički patch za style/labels veze — sprema prethodno stanje za undo. */
+/** Generički patch za type/style/labels veze — sprema prethodno stanje za undo. */
 export class UpdateConnectionCommand implements Command {
   readonly name = 'update-connection'
-  private before?: { style: ConnectionStyle; labels: ConnectionLabel[] }
+  private before?: {
+    type: ConnectionType
+    style: ConnectionStyle
+    labels: ConnectionLabel[]
+  }
 
   constructor(
     private readonly id: string,
     private readonly patch: {
+      type?: ConnectionType
       style?: Record<string, unknown>
       labels?: ConnectionLabel[]
     },
@@ -293,16 +326,21 @@ return
 }
 
     this.before ??= {
-      style: structuredClone(conn.style),
-      labels: structuredClone(conn.labels),
+      type: conn.type,
+      style: cloneJson(conn.style),
+      labels: cloneJson(conn.labels),
+    }
+
+    if (this.patch.type) {
+      conn.type = this.patch.type
     }
 
     if (this.patch.style) {
-Object.assign(conn.style, this.patch.style)
+applyPatch(conn.style, this.patch.style)
 }
 
     if (this.patch.labels) {
-conn.labels = structuredClone(this.patch.labels)
+conn.labels = cloneJson(this.patch.labels)
 }
   }
 
@@ -313,8 +351,9 @@ conn.labels = structuredClone(this.patch.labels)
 return
 }
 
-    conn.style = structuredClone(this.before.style)
-    conn.labels = structuredClone(this.before.labels)
+    conn.type = this.before.type
+    conn.style = cloneJson(this.before.style)
+    conn.labels = cloneJson(this.before.labels)
   }
 }
 
