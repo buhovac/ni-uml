@@ -53,3 +53,20 @@ export async function a11yViolations(page: Page): Promise<string[]> {
         nodes.map((node) => `${id}: ${node.html.slice(0, 160)}`),
     );
 }
+
+export const elements = (page: Page) => page.locator('[data-element-type]');
+export const connections = (page: Page) =>
+    page.locator('[data-connection-type]');
+export const status = (page: Page) => page.getByTestId('save-status');
+export const saveButton = (page: Page) =>
+    page.getByRole('button', { name: 'Save', exact: true });
+export const leaveDialog = (page: Page) =>
+    page.getByRole('dialog', { name: 'Leave without saving?' });
+export const addActor = (page: Page) =>
+    page.getByRole('button', { name: 'Actor', exact: true }).click();
+
+export async function model(page: Page) {
+    const json = await page.getByTestId('debug-panel-json').textContent();
+
+    return JSON.parse(json!);
+}
