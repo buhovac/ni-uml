@@ -14,6 +14,7 @@
  */
 import { computed, inject, onMounted, ref } from 'vue'
 import { EDITOR_CONTEXT_KEY } from '../adapter/editor-context'
+import { t } from '../i18n'
 import { serializeDocument } from '../serialization/serializer'
 
 const ctx = inject(EDITOR_CONTEXT_KEY)!
@@ -27,7 +28,7 @@ onMounted(() => {
 
 <template>
   <details data-testid="debug-panel" class="shrink-0 border-t border-sidebar-border/70 dark:border-sidebar-border">
-    <summary class="cursor-pointer px-4 py-2 text-sm font-medium text-muted-foreground select-none">Debug: DiagramDocument JSON</summary>
+    <summary class="cursor-pointer px-4 py-2 text-sm font-medium text-muted-foreground select-none">{{ t.debug.title }}</summary>
     <pre v-if="mounted" data-testid="debug-panel-json" class="max-h-64 overflow-auto bg-muted/40 px-4 py-2 text-xs">{{ json }}</pre>
   </details>
 </template>

@@ -5,6 +5,7 @@
  * vrijednost, u višerednom polju Shift+Enter dodaje novi red.
  */
 import { computed, onBeforeUnmount, useId } from 'vue';
+import { t } from '../i18n';
 import { useFieldDraft } from '../properties/field-draft';
 import type {
     PropertyFieldModel,
@@ -33,11 +34,11 @@ const hintId = `${id}-hint`;
 const definition = computed(() => props.field.definition);
 const hint = computed(() => {
     if (definition.value.warnIfEmpty && draft.value.trim() === '') {
-        return `Upozorenje: polje „${definition.value.label}” je prazno.`;
+        return t.properties.emptyWarning(definition.value.label);
     }
 
     return definition.value.control === 'multiline'
-        ? 'Enter potvrđuje, Shift+Enter dodaje novi red.'
+        ? t.properties.multilineHint
         : null;
 });
 

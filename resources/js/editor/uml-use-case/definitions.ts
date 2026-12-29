@@ -3,6 +3,7 @@
  * dimenzije, stilovi, anchori i geometrijske konstante elemenata.
  * Vue komponente i SVG exporter čitaju ISTE vrijednosti odavde.
  */
+import { t } from '../i18n'
 import type {
   DiagramTypeRegistry,
   NodeDefinition,
@@ -51,7 +52,7 @@ export const formatStereotype = (stereotype: string): string =>
 
 const nameProperty: PropertyDefinition = {
   key: 'label',
-  label: 'Naziv',
+  label: t.properties.name,
   control: 'text',
   maxLength: 300,
   warnIfEmpty: true,
@@ -59,10 +60,10 @@ const nameProperty: PropertyDefinition = {
 }
 
 const connectionProperties: PropertyDefinition[] = [
-  { key: 'type', label: 'Vrsta veze', control: 'connection-type' },
+  { key: 'type', label: t.properties.connectionType, control: 'connection-type' },
   {
     key: 'label',
-    label: 'Labela',
+    label: t.properties.connectionLabel,
     control: 'text',
     maxLength: 200,
     optional: true,
@@ -71,7 +72,7 @@ const connectionProperties: PropertyDefinition[] = [
 
 const actor: NodeDefinition = {
   type: 'uml.actor',
-  label: 'Actor',
+  label: t.nodes.actor,
   defaultSize: { width: 70, height: 110 },
   defaultStyle: {
     fill: 'none',
@@ -86,7 +87,7 @@ const actor: NodeDefinition = {
     nameProperty,
     {
       key: 'stereotype',
-      label: 'Stereotip',
+      label: t.properties.stereotype,
       control: 'text',
       maxLength: 100,
       optional: true,
@@ -96,7 +97,7 @@ const actor: NodeDefinition = {
 
 const useCase: NodeDefinition = {
   type: 'uml.use-case',
-  label: 'Use Case',
+  label: t.nodes.useCase,
   defaultSize: { width: 170, height: 80 },
   defaultStyle: {
     fill: '#ffffff',
@@ -114,7 +115,7 @@ const useCase: NodeDefinition = {
 
 const systemBoundary: NodeDefinition = {
   type: 'uml.system-boundary',
-  label: 'System Boundary',
+  label: t.nodes.systemBoundary,
   defaultSize: { width: 420, height: 320 },
   defaultStyle: {
     fill: '#fafafa',
@@ -132,7 +133,7 @@ const systemBoundary: NodeDefinition = {
 
 const note: NodeDefinition = {
   type: 'uml.note',
-  label: 'Note',
+  label: t.nodes.note,
   defaultSize: { width: 170, height: 100 },
   defaultStyle: {
     fill: '#fffbe6',
@@ -147,7 +148,7 @@ const note: NodeDefinition = {
   properties: [
     {
       key: 'text',
-      label: 'Tekst',
+      label: t.properties.text,
       control: 'multiline',
       maxLength: 4000,
       inlineEdit: true,
@@ -157,14 +158,14 @@ const note: NodeDefinition = {
 
 const association: EdgeDefinition = {
   type: 'uml.association',
-  label: 'Association',
+  label: t.edges.association,
   defaultStyle: { stroke: '#222222', strokeWidth: 2, arrowEnd: 'none' },
   properties: connectionProperties,
 }
 
 const include: EdgeDefinition = {
   type: 'uml.include',
-  label: 'Include',
+  label: t.edges.include,
   defaultStyle: {
     stroke: '#222222',
     strokeWidth: 2,
@@ -177,7 +178,7 @@ const include: EdgeDefinition = {
 
 const extend: EdgeDefinition = {
   type: 'uml.extend',
-  label: 'Extend',
+  label: t.edges.extend,
   defaultStyle: {
     stroke: '#222222',
     strokeWidth: 2,
@@ -190,7 +191,7 @@ const extend: EdgeDefinition = {
 
 const generalization: EdgeDefinition = {
   type: 'uml.generalization',
-  label: 'Generalization',
+  label: t.edges.generalization,
   defaultStyle: {
     stroke: '#222222',
     strokeWidth: 2,

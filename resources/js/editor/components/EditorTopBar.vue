@@ -19,6 +19,7 @@ import { computed, inject } from 'vue';
 import { Button } from '@/components/ui/button';
 import { EDITOR_CONTEXT_KEY } from '../adapter/editor-context';
 import { exportToSvg } from '../export/svg-exporter';
+import { t } from '../i18n';
 import { umlUseCaseRegistry } from '../uml-use-case/definitions';
 
 const ctx = inject(EDITOR_CONTEXT_KEY)!;
@@ -59,9 +60,9 @@ function handleExport(): void {
         data-testid="editor-topbar"
         class="flex h-14 shrink-0 items-center gap-4 border-b border-sidebar-border/70 px-4 dark:border-sidebar-border"
     >
-        <span data-testid="diagram-title" class="text-sm font-semibold"
-            >Untitled diagram</span
-        >
+        <span data-testid="diagram-title" class="text-sm font-semibold">{{
+            t.page.untitledDiagram
+        }}</span>
 
         <div class="flex items-center gap-1">
             <Button
@@ -70,7 +71,7 @@ function handleExport(): void {
                 size="sm"
                 :disabled="!canUndo"
                 @click="handleUndo"
-                >Undo</Button
+                >{{ t.topBar.undo }}</Button
             >
             <Button
                 data-testid="redo-button"
@@ -78,12 +79,12 @@ function handleExport(): void {
                 size="sm"
                 :disabled="!canRedo"
                 @click="handleRedo"
-                >Redo</Button
+                >{{ t.topBar.redo }}</Button
             >
         </div>
 
         <label class="flex items-center gap-1 text-sm text-muted-foreground">
-            Connection type
+            {{ t.topBar.connectionType }}
             <select
                 v-model="activeConnectionType"
                 data-testid="connection-type-select"
@@ -108,7 +109,7 @@ function handleExport(): void {
             variant="outline"
             size="sm"
             @click="handleFitView"
-            >Fit View</Button
+            >{{ t.topBar.fitView }}</Button
         >
 
         <label class="flex items-center gap-1 text-sm text-muted-foreground">
@@ -117,21 +118,21 @@ function handleExport(): void {
                 type="checkbox"
                 data-testid="snap-to-grid-toggle"
             />
-            Snap to grid
+            {{ t.topBar.snapToGrid }}
         </label>
 
         <div class="ml-auto flex items-center gap-4">
             <span
                 data-testid="save-status"
                 class="text-sm text-muted-foreground"
-                >Local only</span
+                >{{ t.topBar.saveStatusLocal }}</span
             >
             <Button
                 data-testid="export-button"
                 variant="outline"
                 size="sm"
                 @click="handleExport"
-                >Export SVG</Button
+                >{{ t.topBar.exportSvg }}</Button
             >
         </div>
     </header>
