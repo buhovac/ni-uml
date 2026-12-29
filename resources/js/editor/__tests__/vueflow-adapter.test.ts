@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { dragStopToCommands } from '../adapter/vueflow-adapter';
+import { dragStopToCommands, nudgeToCommand } from '../adapter/vueflow-adapter';
 import { CommandManager } from '../commands/command';
 import { AddElementCommand } from '../commands/commands';
 import { createEmptyDocument } from '../types/document';
@@ -141,5 +141,100 @@ describe('dragStopToCommands', () => {
             doc,
         );
         expect(cmds).toHaveLength(0);
+    });
+});
+
+describe('nudgeToCommand', () => {
+    const RIGHT = { x: 1, y: 0 };
+    const UP = { x: 0, y: -1 };
+
+    function setup(...elements: (SystemBoundaryElement | UseCaseElement)[]) {
+        const doc = createEmptyDocument('Test');
+        const cm = new CommandManager(doc);
+        elements.forEach((el) => cm.dispatch(new AddElementCommand(el)));
+
+        return {
+            doc,
+            cm,
+            at: (id: string) => doc.elements.find((e) => e.id === id)!,
+        };
+    }
+
+    it('snap: jedan korak mreže, Shift četiri; undo/redo', () => {
+        const { doc, cm, at } = setup(useCase('u1'));
+
+        cm.dispatch(nudgeToCommand(['u1'], RIGHT, false, doc)!);
+        expect(at('u1').position).toEqual({ x: 720, y: 100 });
+        cm.dispatch(nudgeToCommand(['u1'], UP, true, doc)!);
+        expect(at('u1').position).toEqual({ x: 720, y: 20 });
+
+        cm.undo();
+        cm.undo();
+        expect(at('u1').position).toEqual({ x: 700, y: 100 });
+        cm.redo();
+        expect(at('u1').position).toEqual({ x: 720, y: 100 });
+    });
+
+    it('snap: element izvan mreže ide na sljedeću liniju, druga osa miruje', () => {
+        const { doc, cm, at } = setup(useCase('u1', { x: 707, y: 103 }));
+
+        cm.dispatch(nudgeToCommand(['u1'], RIGHT, false, doc)!);
+        expect(at('u1').position).toEqual({ x: 720, y: 103 });
+        cm.dispatch(nudgeToCommand(['u1'], UP, false, doc)!);
+        expect(at('u1').position).toEqual({ x: 720, y: 100 });
+    });
+
+    it('bez snapa pomak je 5, uz Shift 20', () => {
+        const { doc, cm, at } = setup(useCase('u1', { x: 707, y: 103 }));
+        doc.canvas.snapToGrid = false;
+
+        cm.dispatch(nudgeToCommand(['u1'], RIGHT, false, doc)!);
+        cm.dispatch(nudgeToCommand(['u1'], RIGHT, true, doc)!);
+        expect(at('u1').position).toEqual({ x: 732, y: 103 });
+    });
+
+    it('više elemenata: jedan undo korak, raspored ostaje, dijete ne ide dvaput', () => {
+        const child = { ...useCase('u1', { x: 50, y: 60 }), parentId: 'b1' };
+        const { doc, cm, at } = setup(
+            boundary('b1'),
+            child,
+            useCase('u2', { x: 707, y: 500 }),
+        );
+
+        cm.dispatch(nudgeToCommand(['b1', 'u1', 'u2'], RIGHT, false, doc)!);
+        expect(at('b1').position).toEqual({ x: 120, y: 100 });
+        expect(at('u1').position).toEqual({ x: 50, y: 60 });
+        expect(at('u2').position).toEqual({ x: 727, y: 500 });
+
+        cm.undo();
+        expect(at('b1').position).toEqual({ x: 100, y: 100 });
+        expect(at('u2').position).toEqual({ x: 707, y: 500 });
+    });
+
+    it('izlazak iz boundaryja mijenja parent kao i drag, u jednom koraku', () => {
+        // Centar djeteta je na x=495 apsolutno; desni rub boundaryja je 500.
+        const child = { ...useCase('u1', { x: 310, y: 60 }), parentId: 'b1' };
+        const { doc, cm, at } = setup(
+            boundary('b1'),
+            child,
+            useCase('u2', { x: 700, y: 600 }),
+        );
+
+        cm.dispatch(nudgeToCommand(['u1', 'u2'], RIGHT, false, doc)!);
+        expect(at('u1').parentId).toBeUndefined();
+        expect(at('u1').position).toEqual({ x: 420, y: 160 });
+        expect(at('u2').position.x).toBe(710);
+
+        cm.undo();
+        expect(at('u1').parentId).toBe('b1');
+        expect(at('u1').position).toEqual({ x: 310, y: 60 });
+        expect(at('u2').position.x).toBe(700);
+    });
+
+    it('nepostojeći ili prazan odabir ne daje Command', () => {
+        const { doc } = setup(useCase('u1'));
+
+        expect(nudgeToCommand([], RIGHT, false, doc)).toBeNull();
+        expect(nudgeToCommand(['nema'], RIGHT, false, doc)).toBeNull();
     });
 });

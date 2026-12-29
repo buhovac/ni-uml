@@ -7,6 +7,7 @@
  */
 import type { ArrowEnd, ConnectionType } from '../../types/document';
 import { umlUseCaseRegistry } from '../definitions';
+import { strokeStyleFor } from '../nodes/selection-style';
 
 export interface EdgeVisual {
     stroke: string;
@@ -16,20 +17,31 @@ export interface EdgeVisual {
     label?: string;
 }
 
-const MARKER_URL_BY_ARROW_END: Partial<Record<ArrowEnd, string>> = {
-    open: 'url(#uml-edge-arrow-open)',
-    'triangle-hollow': 'url(#uml-edge-arrow-triangle-hollow)',
-};
+/**
+ * SVG marker ne nasljeđuje boju linije (`context-stroke` nije podržan u svim
+ * browserima), pa svaki vrh strelice postoji i u varijanti za odabranu vezu.
+ */
+export function markerId(
+    arrowEnd: Exclude<ArrowEnd, 'none'>,
+    selected: boolean,
+): string {
+    return `uml-edge-arrow-${arrowEnd}${selected ? '-selected' : ''}`;
+}
 
-export function edgeVisualFor(type: ConnectionType): EdgeVisual {
+export function edgeVisualFor(
+    type: ConnectionType,
+    selected = false,
+): EdgeVisual {
     const def = umlUseCaseRegistry.edges[type];
     const style = def.defaultStyle;
 
     return {
-        stroke: style.stroke,
-        strokeWidth: style.strokeWidth,
+        ...strokeStyleFor(style, selected),
         dashArray: style.dash?.join(' '),
-        markerEnd: MARKER_URL_BY_ARROW_END[style.arrowEnd],
+        markerEnd:
+            style.arrowEnd === 'none'
+                ? undefined
+                : `url(#${markerId(style.arrowEnd, selected)})`,
         label: def.umlLabel,
     };
 }

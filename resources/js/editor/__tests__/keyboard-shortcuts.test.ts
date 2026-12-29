@@ -27,6 +27,8 @@ function makeEvent(init: {
   ctrlKey?: boolean
   metaKey?: boolean
   shiftKey?: boolean
+  repeat?: boolean
+  onStop?: () => void
   target?: { tagName?: string; isContentEditable?: boolean } | null
 }): KeyboardEvent {
   return {
@@ -34,8 +36,11 @@ function makeEvent(init: {
     ctrlKey: init.ctrlKey ?? false,
     metaKey: init.metaKey ?? false,
     shiftKey: init.shiftKey ?? false,
+    altKey: false,
+    repeat: init.repeat ?? false,
     target: init.target ?? null,
     preventDefault: () => {},
+    stopPropagation: () => init.onStop?.(),
   } as unknown as KeyboardEvent
 }
 
@@ -167,6 +172,63 @@ describe('createKeyboardShortcutHandler', () => {
     cm.undo()
     expect(doc.elements).toHaveLength(3)
     expect(doc.connections).toHaveLength(1)
+  })
+})
+
+describe('strelice', () => {
+  function setupNudge(selected: string[]) {
+    const nudges: unknown[] = []
+    let stopped = 0
+    const handle = createKeyboardShortcutHandler(
+      new CommandManager(createEmptyDocument('Test')),
+      ref(selected),
+      ref([]),
+      (direction, large) => nudges.push([direction.x, direction.y, large]),
+    )
+    const press = (init: Parameters<typeof makeEvent>[0]) =>
+      handle(makeEvent({ ...init, onStop: () => stopped++ }))
+
+    return { nudges, press, stopped: () => stopped }
+  }
+
+  it('šalju smjer i Shift, a događaj ne puštaju do Vue Flowa', () => {
+    const { nudges, press, stopped } = setupNudge(['a1'])
+    press({ key: 'ArrowLeft' })
+    press({ key: 'ArrowDown', shiftKey: true })
+
+    expect(nudges).toEqual([
+      [-1, 0, false],
+      [0, 1, true],
+    ])
+    expect(stopped()).toBe(2)
+  })
+
+  it('držanje tipke i Ctrl/Cmd ne pomiču, ali ni Vue Flow ne dobije događaj', () => {
+    const { nudges, press, stopped } = setupNudge(['a1'])
+    press({ key: 'ArrowLeft', repeat: true })
+    press({ key: 'ArrowLeft', metaKey: true })
+
+    expect(nudges).toEqual([])
+    expect(stopped()).toBe(2)
+  })
+
+  it.each(['INPUT', 'TEXTAREA', 'SELECT'])(
+    'ne rade ništa dok je fokus u %s',
+    (tagName) => {
+      const { nudges, press, stopped } = setupNudge(['a1'])
+      press({ key: 'ArrowLeft', target: { tagName } })
+
+      expect(nudges).toEqual([])
+      expect(stopped()).toBe(0)
+    },
+  )
+
+  it('ne rade ništa bez odabranog elementa', () => {
+    const { nudges, press, stopped } = setupNudge([])
+    press({ key: 'ArrowLeft' })
+
+    expect(nudges).toEqual([])
+    expect(stopped()).toBe(0)
   })
 })
 

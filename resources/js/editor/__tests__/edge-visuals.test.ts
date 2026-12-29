@@ -30,4 +30,13 @@ describe('edgeVisualFor', () => {
         expect(visual.markerEnd).toBe('url(#uml-edge-arrow-triangle-hollow)');
         expect(visual.label).toBeUndefined();
     });
+
+    it('odabrana veza: linija i vrh strelice u boji selekcije', () => {
+        const visual = edgeVisualFor('uml.include', true);
+        expect(visual.stroke).toBe('#2563eb');
+        expect(visual.markerEnd).toBe('url(#uml-edge-arrow-open-selected)');
+        expect(edgeVisualFor('uml.association', true).markerEnd).toBe(
+            undefined,
+        );
+    });
 });

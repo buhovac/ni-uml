@@ -5,6 +5,7 @@
  */
 import { computed, inject, nextTick, ref, watch } from 'vue';
 import { EDITOR_CONTEXT_KEY } from '../adapter/editor-context';
+import { t } from '../i18n';
 import {
     describeProperties,
     dispatchPropertyChange,
@@ -48,7 +49,7 @@ watch(
 <template>
     <aside
         ref="panel"
-        aria-label="Svojstva"
+        :aria-label="t.properties.panelTitle"
         tabindex="-1"
         data-testid="properties-panel"
         class="flex w-64 shrink-0 flex-col gap-4 overflow-y-auto border-l border-sidebar-border/70 p-4 dark:border-sidebar-border"
@@ -74,8 +75,8 @@ watch(
         <p v-else class="text-sm text-muted-foreground">
             {{
                 selected.length > 1
-                    ? `${selected.length} elemenata odabrano`
-                    : 'Odaberi element ili vezu za uređivanje svojstava.'
+                    ? t.properties.multipleSelected(selected.length)
+                    : t.properties.nothingSelected
             }}
         </p>
     </aside>

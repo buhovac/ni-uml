@@ -32,7 +32,6 @@ import { computed } from 'vue';
 import type { ConnectionLabel, ConnectionType } from '../../types/document';
 import { layoutConnectionLabels } from '../connection-labels';
 import { CONNECTION_LABEL } from '../definitions';
-import { strokeStyleFor } from '../nodes/selection-style';
 import { edgeVisualFor } from './edge-visuals';
 
 const props =
@@ -40,9 +39,8 @@ const props =
         EdgeProps<{ connectionType: ConnectionType; labels: ConnectionLabel[] }>
     >();
 
-const visual = computed(() => edgeVisualFor(props.data.connectionType));
-const strokeStyle = computed(() =>
-    strokeStyleFor(visual.value, Boolean(props.selected)),
+const visual = computed(() =>
+    edgeVisualFor(props.data.connectionType, Boolean(props.selected)),
 );
 
 const pathD = computed(
@@ -75,8 +73,8 @@ const labels = computed(() =>
     <path
         :d="pathD"
         fill="none"
-        :stroke="strokeStyle.stroke"
-        :stroke-width="strokeStyle.strokeWidth"
+        :stroke="visual.stroke"
+        :stroke-width="visual.strokeWidth"
         :stroke-dasharray="visual.dashArray"
         :marker-end="visual.markerEnd"
         :data-testid="`connection-${id}`"
