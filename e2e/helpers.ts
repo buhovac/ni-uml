@@ -3,7 +3,9 @@ import { expect, test } from '@playwright/test';
 import type { Page } from '@playwright/test';
 
 // Svi testovi dijele korisnika, pa svaki radi samo sa svojim nazivima.
-export const unique = (name: string) => `${name} ${test.info().testId}`;
+// `retry`, jer podaci iz neuspjelog pokušaja ostaju u bazi.
+export const unique = (name: string) =>
+    `${name} ${test.info().testId}-${test.info().retry}`;
 export const row = (page: Page, name: string) =>
     page.getByRole('listitem').filter({ hasText: name });
 
