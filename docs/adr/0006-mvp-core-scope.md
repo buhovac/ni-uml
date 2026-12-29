@@ -1,4 +1,4 @@
-# ADR-0004: MVP Core / MVP Polish podjela opsega
+# ADR-0006: MVP Core / MVP Polish podjela opsega
 
 **Status:** prihvaćeno · **Datum:** 2026-07-13
 
