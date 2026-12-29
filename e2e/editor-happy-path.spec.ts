@@ -1,4 +1,5 @@
 import { expect, test } from '@playwright/test';
+import { openNewDiagram } from './helpers';
 
 // Etapa 4+5 happy path (docs/plan.md): otvori editor → boundary → actor →
 // use case → pomakni → selektiraj → obriši → undo vrati.
@@ -16,10 +17,8 @@ test.use({ viewport: { width: 1440, height: 900 } });
 test('editor happy path: boundary, actor, use case, pomjeranje, brisanje, undo', async ({
     page,
 }) => {
-    await page.goto('/editor');
-    await expect(page.getByTestId('diagram-title')).toHaveText(
-        'Untitled diagram',
-    );
+    await openNewDiagram(page, 'Happy path');
+    await expect(page.getByTestId('diagram-title')).toHaveText('Happy path');
 
     await page.getByTestId('toolbar-add-uml.system-boundary').click();
     await page.getByTestId('toolbar-add-uml.actor').click();

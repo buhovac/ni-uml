@@ -6,7 +6,7 @@ test.use({ storageState: GUEST });
 test('gost dolazi na prijavu, a ona nema link na ugašenu registraciju', async ({
     page,
 }) => {
-    for (const path of ['/', '/projects', '/editor', '/login']) {
+    for (const path of ['/', '/projects', '/login']) {
         await page.goto(path);
         await expect(page).toHaveURL('/login');
         await expect(
