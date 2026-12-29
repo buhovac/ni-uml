@@ -19,6 +19,9 @@ const MAX_UNDO_STACK_SIZE = 100
 export class CommandManager {
   private undoStack: Command[] = []
   private redoStack: Command[] = []
+  /** Zadnji command izbačen s dna stoga: ispod njega undo više ne može. */
+  private dropped: Command | null = null
+  private saved: Command | null = null
 
   constructor(
     private readonly doc: DiagramDocument,
@@ -65,8 +68,25 @@ return false
     this.undoStack.push(cmd)
 
     if (this.undoStack.length > MAX_UNDO_STACK_SIZE) {
-      this.undoStack.shift()
+      this.dropped = this.undoStack.shift() ?? null
     }
+  }
+
+  /**
+   * Mjesto u historyju = zadnji primijenjeni command. Isto mjesto znači isti
+   * sadržaj, pa za dirty stanje nije potrebno uspoređivati dokumente.
+   */
+  get position(): Command | null {
+    return this.undoStack.at(-1) ?? this.dropped
+  }
+
+  /** `position` u trenutku kad je spremljeni sadržaj poslan. */
+  markSaved(position: Command | null): void {
+    this.saved = position
+  }
+
+  get isDirty(): boolean {
+    return this.position !== this.saved
   }
 
   get canUndo(): boolean {

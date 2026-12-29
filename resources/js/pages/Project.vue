@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { Head, router } from '@inertiajs/vue3';
+import { Head, Link, router } from '@inertiajs/vue3';
 import { useTemplateRef } from 'vue';
 import { createDiagram, deleteDiagram, renameDiagram } from '@/api/projects';
 import type { Diagram, Project } from '@/api/projects';
@@ -7,6 +7,7 @@ import NamedItemList from '@/components/NamedItemList.vue';
 import PageHeading from '@/components/PageHeading.vue';
 import { t } from '@/i18n';
 import { index, show } from '@/routes/projects';
+import { show as showDiagram } from '@/routes/projects/diagrams';
 
 defineOptions({
     layout: ({ project }: { project: Project }) => ({
@@ -40,15 +41,14 @@ const heading = useTemplateRef('heading');
             @update:items="(items) => router.replaceProp('diagrams', items)"
             @emptied="heading?.focus()"
         >
-            <!-- Nije link: otvaranje u editoru dolazi u P6c-2. -->
             <template #name="{ item }">
-                <p
+                <Link
                     data-item-name
-                    tabindex="-1"
-                    class="rounded-sm font-medium wrap-anywhere outline-none focus-visible:ring-[3px] focus-visible:ring-ring/50"
+                    :href="showDiagram([project.id, item.id])"
+                    class="rounded-sm font-medium wrap-anywhere underline underline-offset-4 outline-none focus-visible:ring-[3px] focus-visible:ring-ring/50"
                 >
                     {{ item.name }}
-                </p>
+                </Link>
             </template>
             <template #details="{ item }">
                 {{ t.diagrams.types[item.diagram_type] ?? item.diagram_type }}

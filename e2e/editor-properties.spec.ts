@@ -1,4 +1,5 @@
 import { expect, test } from '@playwright/test';
+import { openNewDiagram } from './helpers';
 
 // Etapa 6 (P4): inline uređivanje, properties panel, odabir i brisanje veze.
 // Viewport: vidi napomenu u editor-happy-path.spec.ts.
@@ -10,7 +11,7 @@ test('uređivanje naziva dvoklikom i u panelu, odabir i brisanje veze', async ({
     const pageErrors: string[] = [];
     page.on('pageerror', (error) => pageErrors.push(error.message));
 
-    await page.goto('/editor');
+    await openNewDiagram(page);
     await page.getByTestId('toolbar-add-uml.actor').click();
     await page.getByTestId('toolbar-add-uml.use-case').click();
 
@@ -125,7 +126,7 @@ test('uređivanje naziva dvoklikom i u panelu, odabir i brisanje veze', async ({
 });
 
 test('fokus ostaje u panelu kad se odabir promijeni', async ({ page }) => {
-    await page.goto('/editor');
+    await openNewDiagram(page);
     await page.getByTestId('toolbar-add-uml.actor').click();
     await page.getByTestId('toolbar-add-uml.use-case').click();
 
@@ -158,7 +159,7 @@ test('fokus ostaje u panelu kad se odabir promijeni', async ({ page }) => {
 test('strelice pomiču čvor kroz Command, u skladu s modelom', async ({
     page,
 }) => {
-    await page.goto('/editor');
+    await openNewDiagram(page);
     await page.getByTestId('toolbar-add-uml.use-case').click();
 
     const useCase = page.locator('[data-element-type="uml.use-case"]');

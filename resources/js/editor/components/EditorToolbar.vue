@@ -12,6 +12,7 @@ import { inject } from 'vue';
 import { Button } from '@/components/ui/button';
 import { EDITOR_CONTEXT_KEY } from '../adapter/editor-context';
 import { AddElementCommand } from '../commands/commands';
+import { t } from '../i18n';
 import type { ElementType } from '../types/document';
 import { umlUseCaseRegistry } from '../uml-use-case/definitions';
 import { createElement } from '../uml-use-case/factory';
@@ -42,6 +43,7 @@ function handleAdd(type: ElementType): void {
 
 <template>
     <aside
+        :aria-label="t.toolbar.title"
         data-testid="editor-toolbar"
         class="flex w-44 shrink-0 flex-col gap-2 overflow-y-auto border-r border-sidebar-border/70 p-3 dark:border-sidebar-border"
     >

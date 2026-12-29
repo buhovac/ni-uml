@@ -45,6 +45,7 @@ function isEditingText(target: EventTarget | null): boolean {
  * Vraća handler koji se zakači na @keydown. Rukuje:
  *  - Cmd/Ctrl+Z → undo
  *  - Cmd/Ctrl+Shift+Z → redo
+ *  - Cmd/Ctrl+S → `onSave`
  *  - Delete/Backspace → briše odabrane elemente i/ili veze (jedan Command)
  *  - Escape → prazni selekciju
  *  - strelice → `onNudge` za odabrane elemente (Shift = veći korak)
@@ -57,6 +58,7 @@ export function createKeyboardShortcutHandler(
   selection: SelectionState,
   connectionSelection: SelectionState = ref([]),
   onNudge?: (direction: Vec2, large: boolean) => void,
+  onSave?: () => void,
 ): (event: KeyboardEvent) => void {
   return function handleKeydown(event: KeyboardEvent): void {
     if (isEditingText(event.target)) {
@@ -99,6 +101,23 @@ export function createKeyboardShortcutHandler(
     if (primaryModifier && event.shiftKey && event.key.toLowerCase() === 'z') {
       event.preventDefault()
       commandManager.redo()
+
+      return
+    }
+
+    if (
+      onSave &&
+      primaryModifier &&
+      !event.shiftKey &&
+      !event.altKey &&
+      event.key.toLowerCase() === 's'
+    ) {
+      // I pri držanju tipke, da se ne otvori "Save page" preglednika.
+      event.preventDefault()
+
+      if (!event.repeat) {
+        onSave()
+      }
 
       return
     }

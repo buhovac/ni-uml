@@ -1,5 +1,6 @@
 <?php
 
+use App\Http\Controllers\DiagramPageController;
 use App\Http\Controllers\ProjectPageController;
 use App\Models\Project;
 use Illuminate\Support\Facades\Route;
@@ -12,8 +13,9 @@ Route::middleware('auth')->group(function () {
     Route::get('projects/{project}', [ProjectPageController::class, 'show'])
         ->can('view', 'project')->name('projects.show');
 
-    // Samostalni editor: dokument živi samo u pregledniku (spremanje je P6c-2).
-    Route::inertia('editor', 'Editor')->name('editor');
+    // scopeBindings: dijagram iz drugog projekta je 404.
+    Route::get('projects/{project}/diagrams/{diagram}', [DiagramPageController::class, 'show'])
+        ->scopeBindings()->can('view', 'diagram')->name('projects.diagrams.show');
 });
 
 require __DIR__.'/settings.php';

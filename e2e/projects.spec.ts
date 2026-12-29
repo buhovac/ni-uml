@@ -1,22 +1,6 @@
 import { expect, test } from '@playwright/test';
 import type { Page } from '@playwright/test';
-
-// Svi testovi dijele korisnika, pa svaki radi samo sa svojim nazivima.
-const unique = (name: string) => `${name} ${test.info().testId}`;
-const row = (page: Page, name: string) =>
-    page.getByRole('listitem').filter({ hasText: name });
-
-async function create(page: Page, kind: 'project' | 'diagram', name: string) {
-    await page.getByLabel(`New ${kind} name`).fill(name);
-    await page.keyboard.press('Enter');
-}
-
-async function openNewProject(page: Page, name: string) {
-    await page.goto('/projects');
-    await create(page, 'project', name);
-    await page.getByRole('link', { name }).click();
-    await expect(page.getByRole('heading', { level: 1, name })).toBeFocused();
-}
+import { a11yViolations, create, openNewProject, row, unique } from './helpers';
 
 test('projekt i dijagrami: stvaranje, preimenovanje, brisanje, samo tipkovnicom', async ({
     page,
@@ -205,9 +189,16 @@ for (const colorScheme of ['light', 'dark'] as const) {
         }
 
         expect(await lowContrastTexts(page)).toEqual([]);
+        expect(await a11yViolations(page)).toEqual([]);
         await page.getByRole('button', { name: 'Delete Prvi' }).click();
         await expect(page.getByRole('dialog')).toHaveCSS('opacity', '1');
         expect(await lowContrastTexts(page)).toEqual([]);
+        expect(await a11yViolations(page)).toEqual([]);
+        await page.keyboard.press('Escape');
+
+        await page.goto('/projects');
+        await expect(row(page, name)).toBeVisible();
+        expect(await a11yViolations(page)).toEqual([]);
     });
 }
 
