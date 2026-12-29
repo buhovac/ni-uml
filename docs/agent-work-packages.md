@@ -198,15 +198,19 @@ računa komandom `app:create-user`, jer je javna registracija ugašena. Pristup
 određuje vlasnik projekta (`projects.user_id`); članstvo u workspaceu za sada ne
 daje pristup.
 
-## ⬜ P6b — Etapa 8 dio 2: CRUD stranice (Inertia)
+## ✅ P6b — Etapa 8 dio 2: JSON API za projekte i dijagrame
 
-**Opseg:** lista/kreiranje/preimenovanje/soft-delete projekata i dijagrama kroz
-Inertia stranice, autorizacija kroz policies iz P6a.
+**Opseg:** lista/kreiranje/preimenovanje/soft-delete projekata i dijagrama,
+spremanje dokumenta uz serversku validaciju, autorizacija kroz policies iz P6a.
+
+**Odrađeno (2026-12-29):** JSON API umjesto prvobitno planiranih Inertia
+stranica, vidi [`api.md`](api.md). `PUT /api/diagrams/{diagram}/document` je
+prebačen ovamo iz P6c; stranice za projekte i dijagrame prelaze u P6c.
 
 ## ⬜ P6c — Etapa 8 dio 3: spajanje editora na backend
 
-**Opseg:** `PUT /api/diagrams/{diagram}/document`; editor sprema/učitava
-stvarni dijagram umjesto praznog dokumenta; `EditorSpike` ruta se briše u
+**Opseg:** stranice za projekte i dijagrame nad API-jem iz P6b; editor
+sprema/učitava stvarni dijagram umjesto praznog dokumenta; `EditorSpike` ruta se briše u
 korist prave editor rute unutar projekta/dijagrama. E2E tok: registracija →
 projekt → dijagram → editor → spremi → logout → login → ponovno otvaranje.
 

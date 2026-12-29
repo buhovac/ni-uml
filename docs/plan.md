@@ -227,7 +227,10 @@ spremljenog UML dijagrama radi u stvarnoj bazi (PostgreSQL).
 > - [x] **P6a** — PostgreSQL kao jedina baza (dev i testovi), tablice
 >   `workspaces`, `workspace_members`, `projects`, `diagrams`, modeli, policies po
 >   vlasniku projekta, osobni workspace uz svaki račun.
-> - [ ] **P6b** — CRUD projekata i dijagrama (Inertia)
+> - [x] **P6b** — JSON API za projekte i dijagrame, uključujući
+>   `PUT /api/diagrams/{diagram}/document`, sa serverskom validacijom dokumenta
+>   ([`docs/api.md`](api.md)). Bez frontenda; `version` raste, ali se sukobi još
+>   ne provjeravaju (Etapa 9).
 > - [ ] **P6c** — spajanje editora na backend, zaštita rute `/editor`
 >
 > **Izmjena opsega (P6a):** javna registracija je ugašena; račune otvara
