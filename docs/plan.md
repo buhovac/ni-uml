@@ -169,8 +169,17 @@ osnovna svojstva bez izravnog rada s JSON-om.
 
 > **Status: sadržaj gotov (P4).** Panel generiran iz registryja, naziv/tekst/
 > stereotip, vrsta i labela veze, uređivanje dvoklikom, odabir i brisanje veze.
-> **Nije rađeno (izvan opsega P4):** X/Y/širina/visina, font size, alignment,
-> fill/stroke, routing, anchori, dash i marker kao zasebna polja.
+> P4b: pomak strelicama kroz Command, tekstovi UI-ja u `i18n/en.ts`, vrh
+> strelice u boji odabira.
+
+**Odgođeno iz Etape 6 (nije rađeno u P4/P4b, traži zaseban paket):**
+
+- [ ] pozicija: X, Y
+- [ ] veličina: width, height (promjena mišem postoji od P3c)
+- [ ] boje i linija: fill, stroke, stroke width
+- [ ] font: font size, alignment
+- [ ] veze: routing, source/target anchor, dash i marker kao zasebna polja
+  (dash i marker sada prate vrstu veze)
 
 ---
 

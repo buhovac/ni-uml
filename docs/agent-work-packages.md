@@ -164,6 +164,15 @@ Usput popravljeno: `UpdateElementCommand`/`UpdateConnectionCommand` su bacali
 
 ---
 
+## ✅ P4b — popravci nakon P4
+
+**Odrađeno (2026-12-29):** strelice pomiču čvorove kroz Command (Vue Flow ih je
+pomicao samo u svom storeu), UI tekstovi na engleskom u
+`resources/js/editor/i18n/en.ts`, vrh strelice u boji odabrane veze, test fokusa
+u panelu. Popis odgođenog iz Etape 6 je u `docs/plan.md`.
+
+---
+
 ## ⬜ P5 — Etapa 7: Lokalno spremanje (minimalno)
 
 **Opseg:** autosave u localStorage s debounceom 800–1500ms; dirty/saving/
