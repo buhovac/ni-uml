@@ -144,7 +144,7 @@ zajedno, pa 3× undo — sve se ispravno odmotava.
 
 ---
 
-## ⬜ P4 — Etapa 6: Properties panel + uređivanje teksta
+## ✅ P4 — Etapa 6: Properties panel + uređivanje teksta
 
 **Opseg:** generirani properties panel iz `NodeDefinition`/`EdgeDefinition`
 (zajednička + posebna svojstva); double-click text editing s HTML
@@ -153,6 +153,14 @@ jedan Command po izmjeni; prazan naziv → validacijsko upozorenje (vizualno, ne
 blokira).
 
 **Izlaz:** korisnik uređuje sva osnovna svojstva bez JSON-a.
+
+**Odrađeno (2026-12-29):** sadržajna svojstva (naziv, tekst, stereotip, vrsta i
+labela veze) kroz `properties` u registryju, inline uređivanje dvoklikom, odabir
+i brisanje veze (odgođeno iz P3b). Geometrija i stilovi (X/Y, veličina, boje,
+font) NISU rađeni — prompt sesije ih je izuzeo iz opsega.
+
+Usput popravljeno: `UpdateElementCommand`/`UpdateConnectionCommand` su bacali
+`DataCloneError` nad reactive dokumentom (`structuredClone` nad Vue Proxyjem).
 
 ---
 

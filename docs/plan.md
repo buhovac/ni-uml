@@ -146,7 +146,7 @@ Case dijagram samo kroz UI, bez konzole ili ručnog JSON-a, bez generičkih plac
 
 ---
 
-## Etapa 6 — Properties panel i uređivanje teksta
+## Etapa 6 — Properties panel i uređivanje teksta ✅ (sadržaj; izgled odgođen)
 
 **Cilj:** kontrola nad sadržajem i osnovnim izgledom.
 
@@ -166,6 +166,11 @@ exporteru** (već u skeletonu — `wrapText`).
 osnovna svojstva bez izravnog rada s JSON-om.
 
 **Procjena:** 1 tjedan.
+
+> **Status: sadržaj gotov (P4).** Panel generiran iz registryja, naziv/tekst/
+> stereotip, vrsta i labela veze, uređivanje dvoklikom, odabir i brisanje veze.
+> **Nije rađeno (izvan opsega P4):** X/Y/širina/visina, font size, alignment,
+> fill/stroke, routing, anchori, dash i marker kao zasebna polja.
 
 ---
 
