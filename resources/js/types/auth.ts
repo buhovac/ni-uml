@@ -11,7 +11,8 @@ export type User = {
 };
 
 export type Auth = {
-    user: User;
+    /** Null for guests and on the error page. */
+    user: User | null;
 };
 
 /* @chisel-passkeys */

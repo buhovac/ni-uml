@@ -350,8 +350,10 @@ npm run test:unit      # Vitest — commands, model, geometry, serialization, ex
 npm run types:check    # vue-tsc
 npm run lint:check     # ESLint
 php artisan test       # Pest — needs an empty PostgreSQL database `ni_uml_testing`
-npm run test:e2e       # Playwright
+npm run test:e2e       # Playwright — needs `npm run build` first
 ```
+
+Playwright starts its own server on port 8010. It wipes `ni_uml_testing` and seeds fake users into it, so don't run it at the same time as `php artisan test`.
 
 CI runs lint and both test suites on every push via GitHub Actions.
 

@@ -1,0 +1,42 @@
+import {
+    destroy as destroyDiagram,
+    update as updateDiagram,
+} from '@/routes/api/diagrams';
+import { destroy, store, update } from '@/routes/api/projects';
+import { store as storeDiagram } from '@/routes/api/projects/diagrams';
+import { sendRequest } from './client';
+
+export type Project = {
+    id: string;
+    name: string;
+    created_at: string;
+    updated_at: string;
+};
+
+export type Diagram = {
+    id: string;
+    project_id: string;
+    name: string;
+    diagram_type: string;
+    schema_version: number;
+    version: number;
+    created_at: string;
+    updated_at: string;
+};
+
+export const createProject = (name: string) =>
+    sendRequest<Project>(store(), { name });
+
+export const renameProject = (id: string, name: string) =>
+    sendRequest<Project>(update(id), { name });
+
+export const deleteProject = (id: string) => sendRequest<void>(destroy(id));
+
+export const createDiagram = (projectId: string, name: string) =>
+    sendRequest<Diagram>(storeDiagram(projectId), { name });
+
+export const renameDiagram = (id: string, name: string) =>
+    sendRequest<Diagram>(updateDiagram(id), { name });
+
+export const deleteDiagram = (id: string) =>
+    sendRequest<void>(destroyDiagram(id));

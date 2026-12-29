@@ -4,6 +4,8 @@ namespace App\Models;
 
 use Database\Factories\ProjectFactory;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
+use Illuminate\Database\Eloquent\Attributes\Scope;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Concerns\HasUuids;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
@@ -52,5 +54,16 @@ class Project extends Model
     public function diagrams(): HasMany
     {
         return $this->hasMany(Diagram::class);
+    }
+
+    /**
+     * Redoslijed u popisima.
+     *
+     * @param  Builder<$this>  $query
+     */
+    #[Scope]
+    protected function recentFirst(Builder $query): void
+    {
+        $query->latest('updated_at')->orderBy('id');
     }
 }

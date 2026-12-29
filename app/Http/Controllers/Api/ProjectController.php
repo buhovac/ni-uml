@@ -19,7 +19,7 @@ class ProjectController extends Controller
     public function index(#[CurrentUser] User $user): AnonymousResourceCollection
     {
         return ProjectResource::collection(
-            $user->projects()->latest('updated_at')->orderBy('id')->get(),
+            $user->projects()->recentFirst()->get(),
         );
     }
 

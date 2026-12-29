@@ -4,6 +4,8 @@ namespace App\Models;
 
 use Database\Factories\DiagramFactory;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
+use Illuminate\Database\Eloquent\Attributes\Scope;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Concerns\HasUuids;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
@@ -56,6 +58,17 @@ class Diagram extends Model
     public function project(): BelongsTo
     {
         return $this->belongsTo(Project::class);
+    }
+
+    /**
+     * Za popise: redoslijed, i bez dokumenta.
+     *
+     * @param  Builder<$this>  $query
+     */
+    #[Scope]
+    protected function metadataRecentFirst(Builder $query): void
+    {
+        $query->select(self::METADATA_COLUMNS)->latest('updated_at')->orderBy('id');
     }
 
     /**

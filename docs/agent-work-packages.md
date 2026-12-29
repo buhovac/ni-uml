@@ -205,14 +205,27 @@ spremanje dokumenta uz serversku validaciju, autorizacija kroz policies iz P6a.
 
 **Odrađeno (2026-12-29):** JSON API umjesto prvobitno planiranih Inertia
 stranica, vidi [`api.md`](api.md). `PUT /api/diagrams/{diagram}/document` je
-prebačen ovamo iz P6c; stranice za projekte i dijagrame prelaze u P6c.
+prebačen ovamo iz P6c; stranice za projekte i dijagrame prelaze u P6c-1.
 
-## ⬜ P6c — Etapa 8 dio 3: spajanje editora na backend
+## ✅ P6c-1 — Etapa 8 dio 3a: stranice za projekte i dijagrame, zaštita ruta
 
-**Opseg:** stranice za projekte i dijagrame nad API-jem iz P6b; editor
-sprema/učitava stvarni dijagram umjesto praznog dokumenta; `EditorSpike` ruta se briše u
-korist prave editor rute unutar projekta/dijagrama. E2E tok: registracija →
-projekt → dijagram → editor → spremi → logout → login → ponovno otvaranje.
+**Opseg:** stranice Projects (`/projects`) i Project (`/projects/{project}`) nad
+API-jem iz P6b; sve osim prijave i resetiranja lozinke iza `auth`; navigacija i
+uklanjanje suvišnog iz starter kita; pristupačnost (WCAG 2.2 AA kao cilj).
+
+**Van opsega:** otvaranje dijagrama u editoru i spremanje — to je P6c-2.
+
+**Odrađeno (2026-12-29):** sve iz opsega. Izmjene idu kroz
+`resources/js/api/client.ts`. Tekstovi su u `resources/js/i18n`. Playwright se
+prijavljuje kroz pravu formu, s lažnim korisnikom iz `E2eSeeder` u testnoj bazi.
+
+## ⬜ P6c-2 — Etapa 8 dio 3b: spajanje editora na backend
+
+**Opseg:** editor učitava i sprema stvarni dijagram
+(`PUT /api/diagrams/{diagram}/document`) umjesto praznog dokumenta; editor ruta
+unutar projekta/dijagrama umjesto samostalne `/editor`; naziv dijagrama na
+stranici Project postaje link. E2E tok: prijava → projekt → dijagram → editor →
+spremi → odjava → prijava → ponovno otvaranje.
 
 ---
 

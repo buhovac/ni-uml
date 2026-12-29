@@ -231,7 +231,9 @@ spremljenog UML dijagrama radi u stvarnoj bazi (PostgreSQL).
 >   `PUT /api/diagrams/{diagram}/document`, sa serverskom validacijom dokumenta
 >   ([`docs/api.md`](api.md)). Bez frontenda; `version` raste, ali se sukobi još
 >   ne provjeravaju (Etapa 9).
-> - [ ] **P6c** — spajanje editora na backend, zaštita rute `/editor`
+> - [x] **P6c-1** — stranice Projects i Project nad API-jem iz P6b, cijela
+>   aplikacija osim prijave i resetiranja lozinke iza prijave (i `/editor`).
+> - [ ] **P6c-2** — otvaranje dijagrama u editoru i spremanje na server
 >
 > **Izmjena opsega (P6a):** javna registracija je ugašena; račune otvara
 > `php artisan app:create-user`. „Registracija” u kriteriju završetka znači
