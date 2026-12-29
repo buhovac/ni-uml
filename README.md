@@ -8,7 +8,7 @@
 
 ## Status
 
-🚧 **Active development.** Next milestone: `Etapa 9` (autosave and conflict handling). Working today: projects and diagrams stored in PostgreSQL, and an interactive Vue Flow-based Use Case editor (add / move / resize / connect / reparent / edit properties / undo-redo / SVG export) that opens a diagram at `/projects/{project}/diagrams/{diagram}` and saves it with the Save button or Ctrl/Cmd+S.
+🚧 **Active development.** Next milestone: `Etapa 10` (UML validation). Working today: projects and diagrams stored in PostgreSQL, and an interactive Vue Flow-based Use Case editor (add / move / resize / connect / reparent / edit properties / undo-redo / SVG export) that opens a diagram at `/projects/{project}/diagrams/{diagram}` saves it automatically (or at once with Save or Ctrl/Cmd+S), and never overwrites a newer version without asking.
 
 Full staged plan: [`docs/plan.md`](docs/plan.md) · Product analysis: [`docs/analysis.md`](docs/analysis.md) · Architecture decisions: [`docs/adr/`](docs/adr/)
 
@@ -40,11 +40,10 @@ draw.io is free, open-source, and self-hostable — so "free alternative to draw
 - [x] JSON Schema (Ajv) validation on parse, plus a separate referential-integrity check for dangling connections
 - [x] Deterministic SVG export straight from the document model (not from the DOM)
 - [x] Properties panel + inline text editing
-- [x] Projects and diagrams behind login, with manual save to the server and a warning before leaving unsaved changes
+- [x] Projects and diagrams behind login, with autosave, retries, optimistic locking, and a warning before leaving unsaved changes
 
 ### Planned
 
-- Autosave and recovery, optimistic locking and conflict resolution
 - Full UML validation engine with a validation panel (click a warning → jump to the element)
 - PNG export, snapshot-tested SVG export for every element/connection type
 - A second, minimal diagram-type plugin to prove the core is genuinely generic (no `if diagramType === 'uml-use-case'` scattered through the engine)
@@ -81,7 +80,7 @@ flowchart TD
     ADAPT -- "nodes / edges" --> VF
     DOC --> SVG
     DOC <--> AJV
-    DOC -- "manual save" --> API
+    DOC -- "autosave" --> API
     API --> DB
 ```
 
@@ -186,7 +185,7 @@ The editor's `ActorNode.vue` and the SVG exporter both compute the stick-figure 
 | Editor engine | Vue Flow (`@vue-flow/core`, `background`, `controls`, `node-resizer`) |
 | Document validation | Ajv (JSON Schema) |
 | Database | PostgreSQL 16, `JSONB` document storage |
-| State | Pinia *(planned, Etapa 8)* |
+| State | Vue reactivity (one `EditorContext` per open diagram) |
 | Unit / component tests | Vitest |
 | Backend tests | Pest |
 | E2E tests | Playwright |
@@ -378,7 +377,7 @@ resources/js/
 │   ├── geometry/                 # Absolute position, anchor points, bounds
 │   ├── adapter/                  # DiagramDocument ↔ Vue Flow projection
 │   ├── serialization/            # Ajv validation, migration chain
-│   ├── persistence/              # Loading, manual save, unsaved-changes guard
+│   ├── persistence/              # Loading, autosave, conflicts, unsaved-changes guard
 │   ├── export/                   # Deterministic SVG export, text wrapping
 │   └── uml-use-case/
 │       ├── definitions.ts        # The plugin registry — nodes, edges, styles
@@ -405,8 +404,8 @@ e2e/
 | Etapa 6 | Properties panel, inline text editing | ✅ |
 | Etapa 7 | Local persistence & recovery | ⬜ |
 | Etapa 8 | Laravel backend — auth, workspaces, projects, diagrams | ✅ |
-| Etapa 9 | Autosave, optimistic locking, conflict handling | 🔜 next |
-| Etapa 10 | UML validation engine | ⬜ |
+| Etapa 9 | Autosave, optimistic locking, conflict handling | ✅ |
+| Etapa 10 | UML validation engine | 🔜 next |
 | Etapa 11 | Production SVG/PNG/JSON export | ⬜ |
 | Etapa 12 | MVP Core stabilization — **first public release** | ⬜ |
 | Etapa 14 | Extensibility proof (second diagram-type plugin) | ⬜ |

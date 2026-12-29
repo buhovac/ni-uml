@@ -239,11 +239,21 @@ verziju. Playwright provjerava pristupačnost kroz `@axe-core/playwright`.
 
 ---
 
-## ⬜ P7 — Etapa 9: Autosave, optimistic locking, konflikti
+## ✅ P7 — Etapa 9: Autosave, optimistic locking, konflikti
 
 **Opseg:** `version` polje, `409 Conflict` handling, conflict UI (bez
 auto-mergea — prikaz + izbor reload/spremi-kao-kopiju), offline status +
 retry.
+
+**Van opsega:** revizije dijagrama, suradnja, veza između kartica.
+
+**Odrađeno (2026-12-29):** `PUT .../document` zahtijeva `version`, a zastarjela
+je 409 (`docs/api.md`). Autosave, ponovni pokušaji i sukob su u
+`resources/js/editor/persistence/saver.ts`, vremena u `autosave-timing.ts`.
+Dijalog nudi: učitaj noviju, prepiši svojom, preuzmi svoju kao JSON (umjesto
+spremanja kopije). Autosave se ne najavljuje čitaču ekrana; najavljuju se greška,
+sukob, oporavak i ručni Save. 409 zbog vlastitog spremanja čiji se odgovor
+izgubio prepoznaje se usporedbom dokumenta i ne prikazuje se kao sukob.
 
 ## ⬜ P8 — Etapa 10: UML validacija
 

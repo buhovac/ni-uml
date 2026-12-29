@@ -222,15 +222,15 @@ spremljenog UML dijagrama radi u stvarnoj bazi (PostgreSQL).
 
 **Procjena:** 1–2 tjedna.
 
-> **Status: završeno (2026-12-29).** Slijedi P7 (Etapa 9).
+> **Status: završeno (2026-12-29).** Slijedila je Etapa 9.
 >
 > - [x] **P6a** — PostgreSQL kao jedina baza (dev i testovi), tablice
 >   `workspaces`, `workspace_members`, `projects`, `diagrams`, modeli, policies po
 >   vlasniku projekta, osobni workspace uz svaki račun.
 > - [x] **P6b** — JSON API za projekte i dijagrame, uključujući
 >   `PUT /api/diagrams/{diagram}/document`, sa serverskom validacijom dokumenta
->   ([`docs/api.md`](api.md)). Bez frontenda; `version` raste, ali se sukobi još
->   ne provjeravaju (Etapa 9).
+>   ([`docs/api.md`](api.md)). Bez frontenda; `version` raste; sukobi se
+>   provjeravaju od Etape 9.
 > - [x] **P6c-1** — stranice Projects i Project nad API-jem iz P6b, cijela
 >   aplikacija osim prijave i resetiranja lozinke iza prijave.
 > - [x] **P6c-2** — dijagram se otvara u editoru unutar projekta, provjerava
@@ -261,6 +261,14 @@ potvrde backenda.
 tiho izgubiti korisnički rad.
 
 **Procjena:** 1 tjedan.
+
+> **Status: završeno (2026-12-29), paket P7.** Slijedi P8 (Etapa 10).
+>
+> **Izmjena opsega (P7):** umjesto spremanja lokalne verzije kao kopije, dijalog
+> sukoba nudi preuzimanje lokalne verzije kao JSON, i izričito prepisivanje
+> serverske. Nisu urađeni pregled obje verzije u dijalogu i lokalna recovery
+> kopija; bez mreže izmjene žive u otvorenom prozoru, uz automatske pokušaje i
+> upozorenje pri zatvaranju.
 
 ---
 
