@@ -161,7 +161,8 @@ return [
     */
 
     'features' => [
-        Features::registration(),
+        // Javna registracija je namjerno ugašena; račune otvara
+        // `php artisan app:create-user`.
         Features::resetPasswords(),
         Features::emailVerification(),
         Features::twoFactorAuthentication([

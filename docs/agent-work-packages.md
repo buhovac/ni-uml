@@ -184,7 +184,7 @@ verzioniranje, bilo šta što priprema backend — to je P6+.
 
 ---
 
-## ⬜ P6a — Etapa 8 dio 1: baza, modeli, policies
+## ✅ P6a — Etapa 8 dio 1: baza, modeli, policies
 
 **Opseg:** migracije (`users` dopuna, `workspaces`, `workspace_members`,
 `projects`, `diagrams`), Eloquent modeli, factories, Laravel policies
@@ -192,6 +192,11 @@ verzioniranje, bilo šta što priprema backend — to je P6+.
 registraciji. Backend testovi (Pest): vlasništvo, izolacija tuđih projekata.
 
 **Van opsega:** UI, editor wiring — to je P6b/P6c.
+
+**Odrađeno (2026-12-29):** sve iz opsega. Osobni workspace nastaje pri otvaranju
+računa komandom `app:create-user`, jer je javna registracija ugašena. Pristup
+određuje vlasnik projekta (`projects.user_id`); članstvo u workspaceu za sada ne
+daje pristup.
 
 ## ⬜ P6b — Etapa 8 dio 2: CRUD stranice (Inertia)
 
