@@ -61,7 +61,7 @@ ostaju isti.
 ```http
 PUT /api/diagrams/{diagram}/document
 
-{ "document": { "schemaVersion": 1, "diagramType": "uml-use-case", "...": "..." } }
+{ "version": 1, "document": { "schemaVersion": 1, "diagramType": "uml-use-case", "...": "..." } }
 ```
 
 ```json
@@ -79,9 +79,29 @@ PUT /api/diagrams/{diagram}/document
 }
 ```
 
-Svako spremanje povećava `version` za 1. Zadnje spremanje pobjeđuje: `version` i
-`schemaVersion` pored dokumenta (oblik iz `docs/plan.md`) smiju se poslati, ali
-se ignoriraju dok Etapa 9 ne uvede provjeru sukoba.
+`version` je obavezan cijeli broj: verzija na kojoj se dokument temelji, iz
+zadnjeg odgovora servera. Dokument se sprema samo ako je ona i dalje zadnja, i
+tada `version` raste za 1. `schemaVersion` pored dokumenta se smije poslati, ali
+se ignorira.
+
+Ako je dijagram u međuvremenu spremljen drugdje, odgovor je 409, a spremljeni
+dokument ostaje netaknut:
+
+```json
+{
+  "message": "The diagram was changed elsewhere since it was loaded.",
+  "code": "version_conflict",
+  "version": 3,
+  "updated_at": "2026-12-29T13:20:00.000000Z"
+}
+```
+
+`version` i `updated_at` su trenutno stanje na serveru. Dokument nije u odgovoru;
+dohvaća se s `GET /api/diagrams/{diagram}`. Za namjerno prepisivanje klijent
+ponovi PUT s verzijom iz ovog odgovora. Klijent koji na raniji PUT nije dobio
+odgovor može dobiti 409 zbog vlastitog spremanja, pa prvo usporedi dokument.
+
+PATCH (preimenovanje) ne mijenja `version`, pa nikad ne izaziva sukob.
 
 Dokument se vraća s istim sadržajem, ali redoslijed ključeva u objektima nije
 sačuvan (JSONB).
@@ -104,6 +124,7 @@ Sljedeća provjera se radi tek kad prethodna prođe. Vraća se najviše 20 greš
 | --- | --- |
 | 401 | Korisnik nije prijavljen |
 | 404 | Resurs ne postoji, obrisan je ili je tuđi (namjerno isti odgovor) |
+| 409 | Dijagram je spremljen drugdje (`code: version_conflict`) |
 | 413 | Dokument je prevelik |
 | 419 | CSRF token nedostaje ili je istekao |
 | 422 | Neispravni podaci ili dokument |

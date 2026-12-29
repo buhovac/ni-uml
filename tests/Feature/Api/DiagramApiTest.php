@@ -41,8 +41,11 @@ beforeEach(function () {
     $this->user = User::factory()->create();
     $this->project = Project::factory()->for($this->user)->create();
     $this->actingAs($this->user);
-    $this->save = fn (Diagram $diagram, mixed $document) => $this
-        ->putJson("/api/diagrams/{$diagram->id}/document", ['document' => $document]);
+    $this->save = fn (Diagram $diagram, mixed $document, ?int $version = null) => $this
+        ->putJson("/api/diagrams/{$diagram->id}/document", [
+            'version' => $version ?? $diagram->fresh()->version,
+            'document' => $document,
+        ]);
 });
 
 test('a diagram without a document gets an empty one that the API itself accepts', function () {
@@ -103,6 +106,72 @@ test('a saved document comes back unchanged and the version grows', function () 
     $shown = $this->getJson("/api/diagrams/{$diagram->id}")->assertOk()->assertJsonPath('data.version', 3);
     expect($shown->json('data.document'))->toEqual(sampleDocument());
 });
+
+test('a second save based on the same version is a conflict and changes nothing', function () {
+    $diagram = Diagram::factory()->for($this->project)->create();
+    $first = sampleDocument();
+    $second = [...sampleDocument(), 'connections' => []];
+
+    ($this->save)($diagram, $first, 1)->assertOk()->assertJsonPath('data.version', 2);
+
+    ($this->save)($diagram, $second, 1)
+        ->assertConflict()
+        ->assertExactJson([
+            'message' => 'The diagram was changed elsewhere since it was loaded.',
+            'code' => 'version_conflict',
+            'version' => 2,
+            'updated_at' => $diagram->fresh()->updated_at->toJSON(),
+        ]);
+    expect($diagram->fresh()->version)->toBe(2)
+        ->and($diagram->fresh()->document_json)->toEqual($first);
+
+    // Verzija iz 409 odgovora je dovoljna za namjerno prepisivanje.
+    ($this->save)($diagram, $second, 2)->assertOk()->assertJsonPath('data.version', 3);
+    expect($diagram->fresh()->document_json)->toEqual($second);
+});
+
+test('a version newer than the saved one is a conflict too', function () {
+    $diagram = Diagram::factory()->for($this->project)->create();
+
+    ($this->save)($diagram, sampleDocument(), 5)->assertConflict()->assertJsonPath('version', 1);
+});
+
+test('the base version is required and must be a whole number', function (array $version) {
+    $diagram = Diagram::factory()->for($this->project)->create();
+
+    $this->putJson("/api/diagrams/{$diagram->id}/document", ['document' => sampleDocument(), ...$version])
+        ->assertUnprocessable()
+        ->assertJsonValidationErrorFor('version')
+        ->assertJsonMissingValidationErrors('document');
+    expect($diagram->fresh()->version)->toBe(1);
+})->with([
+    'missing' => [[]],
+    'null' => [['version' => null]],
+    'text' => [['version' => '1']],
+    'fraction' => [['version' => 1.5]],
+    'zero' => [['version' => 0]],
+    'over the column limit' => [['version' => 2147483648]],
+]);
+
+test('an invalid document is 422 even when the version is outdated', function () {
+    $diagram = Diagram::factory()->for($this->project)->create();
+
+    ($this->save)($diagram, [], 9)->assertUnprocessable();
+});
+
+test('renaming does not cause a conflict', function () {
+    $diagram = Diagram::factory()->for($this->project)->create();
+    $this->patchJson("/api/diagrams/{$diagram->id}", ['name' => 'Novo'])->assertOk()->assertJsonPath('data.version', 1);
+
+    ($this->save)($diagram, sampleDocument(), 1)->assertOk()->assertJsonPath('data.name', 'Novo');
+});
+
+test('another user gets 404 for a save, with the right or a wrong version', function (int $version) {
+    $diagram = Diagram::factory()->create();
+
+    ($this->save)($diagram, sampleDocument(), $version)->assertNotFound()->assertExactJson(['message' => 'Not found.']);
+    expect($diagram->fresh()->version)->toBe(1);
+})->with([1, 2]);
 
 test('empty objects stay objects', function () {
     $diagram = Diagram::factory()->for($this->project)->create();
@@ -206,7 +275,7 @@ test('a number too large to store is rejected', function () {
 
 test('a document over the size limit is rejected', function () {
     $diagram = Diagram::factory()->for($this->project)->create();
-    $size = strlen(json_encode(['document' => sampleDocument()]));
+    $size = strlen(json_encode(['version' => 1, 'document' => sampleDocument()]));
 
     config(['diagrams.max_document_bytes' => $size]);
     ($this->save)($diagram, sampleDocument())->assertOk();
