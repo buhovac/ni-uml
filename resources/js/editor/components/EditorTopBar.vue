@@ -16,6 +16,7 @@ import { focusAfterNavigation } from '@/lib/pageFocus';
 import { show } from '@/routes/projects';
 import { EDITOR_CONTEXT_KEY } from '../adapter/editor-context';
 import { SetSnapToGridCommand } from '../commands/commands';
+import { downloadFile } from '../export/download';
 import { exportToSvg } from '../export/svg-exporter';
 import { t } from '../i18n';
 import type { Saver } from '../persistence/saver';
@@ -36,10 +37,11 @@ const saveButton = useTemplateRef<HTMLElement>('saveButton');
 onMounted(() => focusAfterNavigation(heading.value));
 
 defineExpose({
+    focusHeading: () => heading.value?.focus(),
     focusSave: () => saveButton.value?.querySelector('button')?.focus(),
 });
 
-const { status, savedAt } = props.saver;
+const { status, savedAt, canSave, announcement } = props.saver;
 const statusText = computed(() => {
     if (status.value === 'clean' && savedAt.value) {
         return t.save.status.savedAt(formatTime(savedAt.value));
@@ -47,9 +49,6 @@ const statusText = computed(() => {
 
     return t.save.status[status.value];
 });
-const saveDisabled = computed(
-    () => status.value === 'saving' || status.value === 'clean',
-);
 
 function handleSnapToGrid(event: Event): void {
     ctx.commandManager.dispatch(
@@ -73,13 +72,7 @@ function handleExport(): void {
     const svg = exportToSvg(ctx.doc, umlUseCaseRegistry, {
         background: '#ffffff',
     });
-    const blob = new Blob([svg], { type: 'image/svg+xml' });
-    const url = URL.createObjectURL(blob);
-    const link = document.createElement('a');
-    link.href = url;
-    link.download = 'diagram.svg';
-    link.click();
-    URL.revokeObjectURL(url);
+    downloadFile('diagram.svg', 'image/svg+xml', svg);
 }
 </script>
 
@@ -164,8 +157,13 @@ function handleExport(): void {
         </label>
 
         <div class="ml-auto flex items-center gap-4">
+            <!-- Najave su odvojene: autosave mijenja vidljivi status prečesto. -->
+            <span role="status" data-testid="save-announcement" class="sr-only"
+                ><span :key="announcement.id">{{
+                    announcement.text
+                }}</span></span
+            >
             <span
-                role="status"
                 data-testid="save-status"
                 class="text-sm text-muted-foreground"
                 >{{ statusText }}</span
@@ -176,7 +174,7 @@ function handleExport(): void {
                     data-testid="save-button"
                     size="sm"
                     class="aria-disabled:opacity-50"
-                    :aria-disabled="saveDisabled"
+                    :aria-disabled="!canSave"
                     aria-keyshortcuts="Control+S Meta+S"
                     @click="saver.save()"
                     >{{ t.save.save }}</Button

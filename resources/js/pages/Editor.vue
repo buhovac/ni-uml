@@ -8,13 +8,14 @@
  */
 import { Head, Link, router } from '@inertiajs/vue3';
 import { computed, onMounted, shallowRef, watch } from 'vue';
-import type { DiagramWithDocument, Project } from '@/api/projects';
+import type { Diagram, DiagramWithDocument, Project } from '@/api/projects';
 import PageHeading from '@/components/PageHeading.vue';
 import { Button } from '@/components/ui/button';
 import EditorWorkspace from '@/editor/components/EditorWorkspace.vue';
 import { t } from '@/editor/i18n';
 import { loadDocument } from '@/editor/persistence/load-document';
 import type { LoadResult } from '@/editor/persistence/load-document';
+import type { DiagramDocument } from '@/editor/types/document';
 import { show } from '@/routes/projects';
 
 const props = defineProps<{
@@ -24,6 +25,8 @@ const props = defineProps<{
 
 const loaded = shallowRef<LoadResult | null>(null);
 const requestFailed = shallowRef(false);
+/** Novija verzija učitana nakon sukoba; `key` pravi nov editor. */
+const replacement = shallowRef<{ key: number; diagram: Diagram } | null>(null);
 
 const problem = computed(() => {
     if (requestFailed.value) {
@@ -43,6 +46,11 @@ function open(): void {
     if (!loaded.value.ok) {
         console.error('Diagram rejected:', loaded.value.details);
     }
+}
+
+function replace(diagram: Diagram, document: DiagramDocument): void {
+    loaded.value = { ok: true, document };
+    replacement.value = { key: (replacement.value?.key ?? 0) + 1, diagram };
 }
 
 function forgetDocument(): void {
@@ -87,9 +95,12 @@ watch(
 
     <EditorWorkspace
         v-if="loaded?.ok"
+        :key="replacement?.key ?? 0"
         :project="project"
-        :diagram="diagram"
+        :diagram="replacement?.diagram ?? diagram"
         :document="loaded.document"
+        :focus-heading="replacement !== null"
+        @replace="replace"
     />
     <main
         v-else

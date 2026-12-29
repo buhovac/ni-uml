@@ -7,6 +7,7 @@ import { router } from '@inertiajs/vue3';
 import { onBeforeUnmount, onMounted, readonly, ref, watch } from 'vue';
 import type { Ref } from 'vue';
 import { setHistoryGuard } from '@/lib/historyGuard';
+import { commitFocusedField } from './commit-focused-field';
 
 export function useLeaveGuard(isDirty: Readonly<Ref<boolean>>) {
     const pending = ref(false);
@@ -18,16 +19,6 @@ export function useLeaveGuard(isDirty: Readonly<Ref<boolean>>) {
     function hold(continueLeaving: () => void): void {
         proceed = continueLeaving;
         pending.value = true;
-    }
-
-    /** Tekst koji se još piše u polju postaje Command tek na blur. */
-    function commitFocusedField(): void {
-        const field = document.activeElement;
-
-        if (field?.matches('input, textarea')) {
-            (field as HTMLElement).blur();
-            (field as HTMLElement).focus();
-        }
     }
 
     function onBeforeUnload(event: BeforeUnloadEvent): void {

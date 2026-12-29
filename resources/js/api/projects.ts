@@ -1,6 +1,7 @@
 import type { SavePayload } from '@/editor/persistence/saver';
 import {
     destroy as destroyDiagram,
+    show as showDiagram,
     update as updateDiagram,
 } from '@/routes/api/diagrams';
 import { update as updateDocument } from '@/routes/api/diagrams/document';
@@ -44,6 +45,9 @@ export const renameDiagram = (id: string, name: string) =>
 
 export const deleteDiagram = (id: string) =>
     sendRequest<void>(destroyDiagram(id));
+
+export const fetchDiagram = (id: string) =>
+    sendRequest<DiagramWithDocument>(showDiagram(id));
 
 export const saveDiagramDocument = (id: string, payload: SavePayload) =>
     sendRequest<Diagram>(updateDocument(id), payload);

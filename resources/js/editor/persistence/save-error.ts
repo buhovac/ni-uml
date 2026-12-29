@@ -7,16 +7,25 @@ export type SaveError = {
     problems: string[];
     /** Istekla sesija: ponudi prijavu u drugoj kartici. */
     needsLogin: boolean;
+    /**
+     * Kad autosave smije ponovo: sam (prolazna greška), tek nakon nove izmjene
+     * (server bi isti sadržaj opet odbio), ili tek na ručno spremanje.
+     */
+    retry: 'auto' | 'change' | 'manual';
 };
 
 export function describeSaveError(error: unknown): SaveError {
-    const base = { problems: [], needsLogin: false };
+    const base: Omit<SaveError, 'message'> = {
+        problems: [],
+        needsLogin: false,
+        retry: 'change',
+    };
 
     if (!(error instanceof ApiError)) {
         // Greška u kodu, ne odgovor servera: korisniku poruka, nama trag.
         console.error(error);
 
-        return { ...base, message: t.save.errors.server };
+        return { ...base, message: t.save.errors.server, retry: 'auto' };
     }
 
     switch (error.kind) {
@@ -26,6 +35,7 @@ export function describeSaveError(error: unknown): SaveError {
                 ...base,
                 message: t.save.errors.sessionExpired,
                 needsLogin: true,
+                retry: 'manual',
             };
         case 'validation':
             return {
@@ -35,6 +45,11 @@ export function describeSaveError(error: unknown): SaveError {
                     ([path, messages]) => `${path}: ${messages.join(' ')}`,
                 ),
             };
+        case 'network':
+            return { ...base, message: t.save.errors.network, retry: 'auto' };
+        case 'server':
+        case 'conflict': // Sukob obrađuje saver; ovdje samo ako je nepotpun.
+            return { ...base, message: t.save.errors.server, retry: 'auto' };
         default:
             return { ...base, message: t.save.errors[error.kind] };
     }

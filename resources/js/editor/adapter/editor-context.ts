@@ -36,7 +36,9 @@ export interface EditorContext {
     canRedo: Ref<boolean>;
     /** Dokument se razlikuje od zadnje spremljenog (vidi CommandManager.isDirty). */
     isDirty: Ref<boolean>;
-    markSaved: (position: Command | null) => void;
+    /** Raste sa svakom izmjenom dokumenta (i undo/redo). */
+    changes: Ref<number>;
+    markSaved: (position: Command | null | undefined) => void;
     syncProjection: () => void;
 }
 
@@ -51,6 +53,7 @@ export function createEditorContext(document: DiagramDocument): EditorContext {
     const canUndo = ref(false);
     const canRedo = ref(false);
     const isDirty = ref(false);
+    const changes = ref(0);
 
     function syncProjection(): void {
         nodes.value = projectNodes(doc, nodes.value);
@@ -62,9 +65,10 @@ export function createEditorContext(document: DiagramDocument): EditorContext {
         canUndo.value = commandManager.canUndo;
         canRedo.value = commandManager.canRedo;
         isDirty.value = commandManager.isDirty;
+        changes.value++;
     });
 
-    function markSaved(position: Command | null): void {
+    function markSaved(position: Command | null | undefined): void {
         commandManager.markSaved(position);
         isDirty.value = commandManager.isDirty;
     }
@@ -84,6 +88,7 @@ export function createEditorContext(document: DiagramDocument): EditorContext {
         canUndo,
         canRedo,
         isDirty,
+        changes,
         markSaved,
         syncProjection,
     };
