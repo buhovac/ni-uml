@@ -222,7 +222,7 @@ spremljenog UML dijagrama radi u stvarnoj bazi (PostgreSQL).
 
 **Procjena:** 1–2 tjedna.
 
-> **Status: u toku.**
+> **Status: završeno (2026-12-29).** Slijedi P7 (Etapa 9).
 >
 > - [x] **P6a** — PostgreSQL kao jedina baza (dev i testovi), tablice
 >   `workspaces`, `workspace_members`, `projects`, `diagrams`, modeli, policies po
@@ -232,8 +232,10 @@ spremljenog UML dijagrama radi u stvarnoj bazi (PostgreSQL).
 >   ([`docs/api.md`](api.md)). Bez frontenda; `version` raste, ali se sukobi još
 >   ne provjeravaju (Etapa 9).
 > - [x] **P6c-1** — stranice Projects i Project nad API-jem iz P6b, cijela
->   aplikacija osim prijave i resetiranja lozinke iza prijave (i `/editor`).
-> - [ ] **P6c-2** — otvaranje dijagrama u editoru i spremanje na server
+>   aplikacija osim prijave i resetiranja lozinke iza prijave.
+> - [x] **P6c-2** — dijagram se otvara u editoru unutar projekta, provjerava
+>   prije otvaranja i ručno sprema na server; upozorenje pri izlasku s
+>   nespremljenim promjenama. Samostalni `/editor` je uklonjen.
 >
 > **Izmjena opsega (P6a):** javna registracija je ugašena; račune otvara
 > `php artisan app:create-user`. „Registracija” u kriteriju završetka znači

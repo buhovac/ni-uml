@@ -8,7 +8,7 @@
 
 ## Status
 
-🚧 **Active development.** Current milestone: `Etapa 6` (properties panel). Project foundation, document model, command system, and a fully interactive Vue Flow-based Use Case editor (add / move / resize / connect / reparent / undo-redo / SVG export) are complete and running.
+🚧 **Active development.** Next milestone: `Etapa 9` (autosave and conflict handling). Working today: projects and diagrams stored in PostgreSQL, and an interactive Vue Flow-based Use Case editor (add / move / resize / connect / reparent / edit properties / undo-redo / SVG export) that opens a diagram at `/projects/{project}/diagrams/{diagram}` and saves it with the Save button or Ctrl/Cmd+S.
 
 Full staged plan: [`docs/plan.md`](docs/plan.md) · Product analysis: [`docs/analysis.md`](docs/analysis.md) · Architecture decisions: [`docs/adr/`](docs/adr/)
 
@@ -39,11 +39,12 @@ draw.io is free, open-source, and self-hostable — so "free alternative to draw
 - [x] Keyboard shortcuts (undo / redo / delete / escape)
 - [x] JSON Schema (Ajv) validation on parse, plus a separate referential-integrity check for dangling connections
 - [x] Deterministic SVG export straight from the document model (not from the DOM)
-- [ ] Properties panel + inline text editing — in progress (`Etapa 6`)
+- [x] Properties panel + inline text editing
+- [x] Projects and diagrams behind login, with manual save to the server and a warning before leaving unsaved changes
 
 ### Planned
 
-- Local autosave + recovery, then Laravel-backed persistence with optimistic locking and conflict resolution
+- Autosave and recovery, optimistic locking and conflict resolution
 - Full UML validation engine with a validation panel (click a warning → jump to the element)
 - PNG export, snapshot-tested SVG export for every element/connection type
 - A second, minimal diagram-type plugin to prove the core is genuinely generic (no `if diagramType === 'uml-use-case'` scattered through the engine)
@@ -68,7 +69,7 @@ flowchart TD
         SVG["SVG Export Renderer"]
         AJV["Ajv validator\n(JSON Schema)"]
     end
-    subgraph BE["Backend — Laravel + PostgreSQL (planned, Etapa 8)"]
+    subgraph BE["Backend — Laravel + PostgreSQL"]
         API["JSON API"]
         DB[("diagrams.document_json\nJSONB")]
     end
@@ -80,7 +81,7 @@ flowchart TD
     ADAPT -- "nodes / edges" --> VF
     DOC --> SVG
     DOC <--> AJV
-    DOC -. "autosave, Etapa 7–9" .-> API
+    DOC -- "manual save" --> API
     API --> DB
 ```
 
@@ -194,7 +195,7 @@ The editor's `ActorNode.vue` and the SVG exporter both compute the stick-figure 
 
 ---
 
-## Planned relational schema (Etapa 8 — not yet implemented)
+## Relational schema (`DIAGRAM_REVISIONS` and `SHARE_LINKS` are planned)
 
 Diagram *content* is never normalized into rows — one diagram is one JSON aggregate (see [ADR-0004](docs/adr/0004-postgresql-jsonb.md)). Only ownership, membership, and revision metadata are relational.
 
@@ -377,6 +378,7 @@ resources/js/
 │   ├── geometry/                 # Absolute position, anchor points, bounds
 │   ├── adapter/                  # DiagramDocument ↔ Vue Flow projection
 │   ├── serialization/            # Ajv validation, migration chain
+│   ├── persistence/              # Loading, manual save, unsaved-changes guard
 │   ├── export/                   # Deterministic SVG export, text wrapping
 │   └── uml-use-case/
 │       ├── definitions.ts        # The plugin registry — nodes, edges, styles
@@ -400,10 +402,10 @@ e2e/
 | Etapa 1 | Architecture spike — Vue Flow, document model, SVG export | ✅ |
 | Etapa 2+3 | Document model, Ajv validation, command system | ✅ |
 | Etapa 4+5 | Editor UX, registry-driven toolbar, UML plugin, resize | ✅ |
-| Etapa 6 | Properties panel, inline text editing | 🔜 in progress |
+| Etapa 6 | Properties panel, inline text editing | ✅ |
 | Etapa 7 | Local persistence & recovery | ⬜ |
-| Etapa 8 | Laravel backend — auth, workspaces, projects, diagrams | ⬜ |
-| Etapa 9 | Autosave, optimistic locking, conflict handling | ⬜ |
+| Etapa 8 | Laravel backend — auth, workspaces, projects, diagrams | ✅ |
+| Etapa 9 | Autosave, optimistic locking, conflict handling | 🔜 next |
 | Etapa 10 | UML validation engine | ⬜ |
 | Etapa 11 | Production SVG/PNG/JSON export | ⬜ |
 | Etapa 12 | MVP Core stabilization — **first public release** | ⬜ |

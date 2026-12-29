@@ -219,13 +219,23 @@ uklanjanje suvišnog iz starter kita; pristupačnost (WCAG 2.2 AA kao cilj).
 `resources/js/api/client.ts`. Tekstovi su u `resources/js/i18n`. Playwright se
 prijavljuje kroz pravu formu, s lažnim korisnikom iz `E2eSeeder` u testnoj bazi.
 
-## ⬜ P6c-2 — Etapa 8 dio 3b: spajanje editora na backend
+## ✅ P6c-2 — Etapa 8 dio 3b: spajanje editora na backend
 
 **Opseg:** editor učitava i sprema stvarni dijagram
 (`PUT /api/diagrams/{diagram}/document`) umjesto praznog dokumenta; editor ruta
 unutar projekta/dijagrama umjesto samostalne `/editor`; naziv dijagrama na
 stranici Project postaje link. E2E tok: prijava → projekt → dijagram → editor →
 spremi → odjava → prijava → ponovno otvaranje.
+
+**Van opsega:** autosave i optimistic locking (409) — to je P7.
+
+**Odrađeno (2026-12-29):** ruta `/projects/{project}/diagrams/{diagram}`
+(`projects.diagrams.show`); `/editor` je uklonjen. Učitavanje, spremanje i
+zaštita od izlaska su u `resources/js/editor/persistence/`. Dirty stanje je
+usporedba mjesta u undo stogu (`CommandManager.position`), ne sadržaja, pa svaka
+izmjena dokumenta mora ići kroz Command; zato je i snap-to-grid sada Command.
+Dokument se nakon otvaranja briše iz Inertia propsa, da Back ne otvori staru
+verziju. Playwright provjerava pristupačnost kroz `@axe-core/playwright`.
 
 ---
 
