@@ -8,6 +8,10 @@ const baseURL = 'http://127.0.0.1:8010'
 
 export default defineConfig({
   testDir: './e2e',
+  // Trace se snima tek pri ponovnom pokušaju, pa jedan mora postojati. Test koji
+  // prođe tek tada ipak ruši pokretanje: povremen pad je i dalje pad.
+  retries: 1,
+  failOnFlakyTests: true,
   use: {
     baseURL,
     trace: 'on-first-retry',

@@ -2,52 +2,15 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import { ref } from 'vue';
 import { ApiError } from '@/api/client';
 import type { ApiErrorKind } from '@/api/client';
-import { createEditorContext } from '../adapter/editor-context';
-import { AddElementCommand, SetSnapToGridCommand } from '../commands/commands';
+import { SetSnapToGridCommand } from '../commands/commands';
 import { createKeyboardShortcutHandler } from '../commands/keyboard-shortcuts';
 import { t } from '../i18n';
 import { loadDocument } from '../persistence/load-document';
 import { describeSaveError } from '../persistence/save-error';
-import { createSaver } from '../persistence/saver';
-import type { SavePayload } from '../persistence/saver';
+import type { SaveError } from '../persistence/save-error';
 import { createEmptyDocument } from '../types/document';
 import { createConnection, createElement } from '../uml-use-case/factory';
-
-function editor() {
-    const ctx = createEditorContext(createEmptyDocument('Test'));
-    const add = () =>
-        ctx.commandManager.dispatch(
-            new AddElementCommand(
-                createElement('uml.use-case', { x: 0, y: 0 }, ctx.doc),
-            ),
-        );
-
-    return { ctx, add };
-}
-
-/** Klijent čiji odgovor test drži u ruci; pamti šta je poslano. */
-function fakeClient() {
-    const sent: SavePayload[] = [];
-    let settle!: {
-        resolve: (v: { version: number; updated_at: string }) => void;
-        reject: (e: unknown) => void;
-    };
-    const send = vi.fn((payload: SavePayload) => {
-        sent.push(JSON.parse(JSON.stringify(payload)));
-
-        return new Promise<{ version: number; updated_at: string }>(
-            (resolve, reject) => (settle = { resolve, reject }),
-        );
-    });
-
-    return {
-        send,
-        sent,
-        succeed: (version: number) =>
-            settle.resolve({ version, updated_at: '2026-12-29T15:00:00Z' }),
-        fail: (e: unknown) => settle.reject(e),
-    };
-}
+import { editor, fakeClient, saverFor } from './saver-helpers';
 
 afterEach(() => vi.restoreAllMocks());
 
@@ -134,7 +97,7 @@ describe('spremanje', () => {
     it('šalje dokument i preuzima verziju i vrijeme iz odgovora', async () => {
         const { ctx, add } = editor();
         const client = fakeClient();
-        const saver = createSaver(ctx, 4, client.send);
+        const saver = saverFor(ctx, 4, client);
 
         expect(saver.status.value).toBe('clean');
         add();
@@ -156,23 +119,22 @@ describe('spremanje', () => {
     it('čist dokument i dvostruki klik ne šalju zahtjev', async () => {
         const { ctx, add } = editor();
         const client = fakeClient();
-        const saver = createSaver(ctx, 1, client.send);
+        const saver = saverFor(ctx, 1, client);
 
         await saver.save();
         expect(client.send).not.toHaveBeenCalled();
 
         add();
-        const first = saver.save();
-        await saver.save();
+        const clicks = [saver.save(), saver.save()];
         client.succeed(2);
-        await first;
+        await Promise.all(clicks);
         expect(client.send).toHaveBeenCalledOnce();
     });
 
     it('izmjena tokom spremanja ostaje nespremljena', async () => {
         const { ctx, add } = editor();
         const client = fakeClient();
-        const saver = createSaver(ctx, 1, client.send);
+        const saver = saverFor(ctx, 1, client);
 
         add();
         const saving = saver.save();
@@ -189,7 +151,7 @@ describe('spremanje', () => {
     it('greška čuva dokument, povijest i verziju, a ponovni pokušaj uspijeva', async () => {
         const { ctx, add } = editor();
         const client = fakeClient();
-        const saver = createSaver(ctx, 1, client.send);
+        const saver = saverFor(ctx, 1, client);
 
         add();
         const before = JSON.stringify(ctx.doc);
@@ -211,14 +173,15 @@ describe('spremanje', () => {
         expect(saver.error.value).toBeNull();
     });
 
+    // Greška u kojoj je server sigurno odbio; kod mreže i 5xx se ne zna.
     it('undo do spremljenog stanja sklanja i poruku o grešci', async () => {
         const { ctx, add } = editor();
         const client = fakeClient();
-        const saver = createSaver(ctx, 1, client.send);
+        const saver = saverFor(ctx, 1, client);
 
         add();
         const saving = saver.save();
-        client.fail(new ApiError('server'));
+        client.fail(new ApiError('tooLarge'));
         await saving;
         ctx.commandManager.undo();
 
@@ -229,19 +192,20 @@ describe('spremanje', () => {
 });
 
 describe('poruke o greškama spremanja', () => {
-    it.each<[ApiErrorKind, string, boolean]>([
-        ['unauthenticated', t.save.errors.sessionExpired, true],
-        ['sessionExpired', t.save.errors.sessionExpired, true],
-        ['tooLarge', t.save.errors.tooLarge, false],
-        ['network', t.save.errors.network, false],
-        ['notFound', t.save.errors.notFound, false],
-        ['forbidden', t.save.errors.forbidden, false],
-        ['server', t.save.errors.server, false],
-    ])('%s', (kind, message, needsLogin) => {
+    it.each<[ApiErrorKind, string, boolean, SaveError['retry']]>([
+        ['unauthenticated', t.save.errors.sessionExpired, true, 'manual'],
+        ['sessionExpired', t.save.errors.sessionExpired, true, 'manual'],
+        ['tooLarge', t.save.errors.tooLarge, false, 'change'],
+        ['network', t.save.errors.network, false, 'auto'],
+        ['notFound', t.save.errors.notFound, false, 'change'],
+        ['forbidden', t.save.errors.forbidden, false, 'change'],
+        ['server', t.save.errors.server, false, 'auto'],
+    ])('%s', (kind, message, needsLogin, retry) => {
         expect(describeSaveError(new ApiError(kind))).toEqual({
             message,
             needsLogin,
             problems: [],
+            retry,
         });
     });
 
@@ -321,7 +285,8 @@ describe('učitavanje', () => {
 });
 
 describe('Ctrl/Cmd+S', () => {
-    const press = (event: Partial<KeyboardEvent>, target: unknown = null) => {
+    const INPUT = { tagName: 'INPUT' } as unknown as EventTarget;
+    const press = (event: Partial<KeyboardEvent>) => {
         const { ctx } = editor();
         const onSave = vi.fn();
         const preventDefault = vi.fn();
@@ -331,7 +296,12 @@ describe('Ctrl/Cmd+S', () => {
             ref([]),
             undefined,
             onSave,
-        )({ key: 's', target, preventDefault, ...event } as KeyboardEvent);
+        )({
+            key: 's',
+            target: null,
+            preventDefault,
+            ...event,
+        } as KeyboardEvent);
 
         return {
             saves: onSave.mock.calls.length,
@@ -343,6 +313,7 @@ describe('Ctrl/Cmd+S', () => {
         ['Ctrl', { ctrlKey: true }],
         ['Cmd', { metaKey: true }],
         ['Caps Lock', { ctrlKey: true, key: 'S' }],
+        ['iz polja za unos', { ctrlKey: true, target: INPUT }],
     ])('%s sprema', (_name, event) => {
         expect(press(event)).toEqual({ saves: 1, prevented: true });
     });
@@ -355,11 +326,10 @@ describe('Ctrl/Cmd+S', () => {
     });
 
     it.each([
-        ['samo S', {}, null],
-        ['Ctrl+Shift+S', { ctrlKey: true, shiftKey: true }, null],
-        ['Ctrl+Alt+S', { ctrlKey: true, altKey: true }, null],
-        ['fokus u polju', { ctrlKey: true }, { tagName: 'INPUT' }],
-    ])('%s ne sprema', (_name, event, target) => {
-        expect(press(event, target)).toEqual({ saves: 0, prevented: false });
+        ['samo S', {}],
+        ['Ctrl+Shift+S', { ctrlKey: true, shiftKey: true }],
+        ['Ctrl+Alt+S', { ctrlKey: true, altKey: true }],
+    ])('%s ne sprema', (_name, event) => {
+        expect(press(event)).toEqual({ saves: 0, prevented: false });
     });
 });

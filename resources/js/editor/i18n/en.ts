@@ -20,8 +20,10 @@ export const en = {
             dirty: 'Unsaved changes',
             saving: 'Saving…',
             error: 'Not saved',
+            conflict: 'Not saved, newer version exists',
             savedAt: (time: string) => `Saved at ${time}`,
         },
+        announceSaved: 'All changes saved.',
         stillHere:
             'Your changes are not saved, but they are still in this window.',
         problems: 'Problems in the diagram',
@@ -35,12 +37,26 @@ export const en = {
             tooLarge:
                 'The diagram is too large to save. Remove some elements and try again.',
             network:
-                'The server could not be reached. Check your connection and try again.',
-            server: 'Something went wrong on the server. Try again.',
+                'The server could not be reached. Saving is retried automatically.',
+            server: 'Something went wrong on the server. Saving is retried automatically.',
             forbidden: 'You are not allowed to save this diagram.',
             notFound:
                 'This diagram no longer exists on the server. You can export it as SVG to keep a copy.',
         },
+    },
+    conflict: {
+        title: 'This diagram was changed elsewhere',
+        description:
+            'A newer version was saved in another tab or session, so your changes were not saved. They are still in this window. Choose which version to keep. You can download yours first.',
+        download: 'Download my version (JSON)',
+        loadLatest: 'Load latest version and discard my changes',
+        overwrite: 'Keep my changes and overwrite',
+        loadFailed:
+            'The latest version could not be loaded. Your changes are still here. Try again.',
+        sessionExpired:
+            'Your session has expired. Log in in another tab, then try again here.',
+        invalid:
+            'The latest version cannot be opened because its data is not valid. Your changes are still here.',
     },
     leave: {
         title: 'Leave without saving?',

@@ -3,7 +3,9 @@ import { expect, test } from '@playwright/test';
 import type { Page } from '@playwright/test';
 
 // Svi testovi dijele korisnika, pa svaki radi samo sa svojim nazivima.
-export const unique = (name: string) => `${name} ${test.info().testId}`;
+// `retry`, jer podaci iz neuspjelog pokušaja ostaju u bazi.
+export const unique = (name: string) =>
+    `${name} ${test.info().testId}-${test.info().retry}`;
 export const row = (page: Page, name: string) =>
     page.getByRole('listitem').filter({ hasText: name });
 
@@ -52,4 +54,21 @@ export async function a11yViolations(page: Page): Promise<string[]> {
     return violations.flatMap(({ id, nodes }) =>
         nodes.map((node) => `${id}: ${node.html.slice(0, 160)}`),
     );
+}
+
+export const elements = (page: Page) => page.locator('[data-element-type]');
+export const connections = (page: Page) =>
+    page.locator('[data-connection-type]');
+export const status = (page: Page) => page.getByTestId('save-status');
+export const saveButton = (page: Page) =>
+    page.getByRole('button', { name: 'Save', exact: true });
+export const leaveDialog = (page: Page) =>
+    page.getByRole('dialog', { name: 'Leave without saving?' });
+export const addActor = (page: Page) =>
+    page.getByRole('button', { name: 'Actor', exact: true }).click();
+
+export async function model(page: Page) {
+    const json = await page.getByTestId('debug-panel-json').textContent();
+
+    return JSON.parse(json!);
 }

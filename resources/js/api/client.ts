@@ -6,6 +6,7 @@ export type ApiErrorKind =
     | 'unauthenticated'
     | 'forbidden'
     | 'notFound'
+    | 'conflict'
     | 'tooLarge'
     | 'sessionExpired'
     | 'validation'
@@ -26,6 +27,8 @@ export class ApiError extends Error {
         readonly kind: ApiErrorKind,
         /** Samo kod `validation`: putanja polja → poruke. */
         readonly errors: Record<string, string[]> = {},
+        /** Samo kod `conflict`: šta je sada na serveru. */
+        readonly conflict?: { version: number; updatedAt: string },
     ) {
         super(`API request failed: ${kind}`);
         this.name = 'ApiError';
@@ -74,6 +77,13 @@ export async function sendRequest<T>(
 
     // Greška ispred aplikacije (npr. 413 ili 502 od proxyja) nije JSON.
     const json = await response.json().catch(() => null);
+
+    if (response.status === 409 && json?.code === 'version_conflict') {
+        throw new ApiError('conflict', undefined, {
+            version: json.version,
+            updatedAt: json.updated_at,
+        });
+    }
 
     if (!response.ok) {
         throw new ApiError(

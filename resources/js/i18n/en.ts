@@ -55,6 +55,7 @@ export const en = {
         forbidden: 'You are not allowed to do this.',
         notFound: 'This item no longer exists. Reload the page.',
         sessionExpired: 'Your session has expired. Reload the page.',
+        conflict: 'This item was changed elsewhere. Reload the page.',
         tooLarge: 'The document is too large to save.',
         validation: 'Some of the data is not valid.',
         network:

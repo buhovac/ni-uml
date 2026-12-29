@@ -1,25 +1,19 @@
 import { expect, test } from '@playwright/test';
 import type { Page } from '@playwright/test';
-import { a11yViolations, openNewDiagram } from './helpers';
+import {
+    a11yViolations,
+    addActor,
+    connections,
+    elements,
+    leaveDialog,
+    model,
+    openNewDiagram,
+    saveButton,
+    status,
+} from './helpers';
 import { GUEST, SESSION_USER } from './users';
 
 test.use({ viewport: { width: 1440, height: 900 } });
-
-const elements = (page: Page) => page.locator('[data-element-type]');
-const connections = (page: Page) => page.locator('[data-connection-type]');
-const status = (page: Page) => page.getByTestId('save-status');
-const saveButton = (page: Page) =>
-    page.getByRole('button', { name: 'Save', exact: true });
-const leaveDialog = (page: Page) =>
-    page.getByRole('dialog', { name: 'Leave without saving?' });
-const addActor = (page: Page) =>
-    page.getByRole('button', { name: 'Actor', exact: true }).click();
-
-async function model(page: Page) {
-    const json = await page.getByTestId('debug-panel-json').textContent();
-
-    return JSON.parse(json!);
-}
 
 test('spremljeni elementi i veza ostaju nakon osvježavanja', async ({
     page,
@@ -106,6 +100,8 @@ test('izlaz s nespremljenim promjenama traži potvrdu', async ({ page }) => {
     const link = page.getByRole('link', { name: `Back to project ${project}` });
     const editorUrl = page.url();
 
+    // Bez odgovora servera autosave ne može spremiti izmjenu usred testa.
+    await page.route('**/api/diagrams/*/document', () => {});
     await addActor(page);
     await page.locator('[data-element-type="uml.actor"]').click();
 

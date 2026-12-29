@@ -4,19 +4,26 @@
  * zone ekrana. Logika izmjene dokumenta živi u Command sustavu i adapteru.
  */
 import { useVueFlow } from '@vue-flow/core';
-import { nextTick, onMounted, onUnmounted, provide, useTemplateRef } from 'vue';
-import type { Diagram, Project } from '@/api/projects';
-import { saveDiagramDocument } from '@/api/projects';
+import { onMounted, onUnmounted, provide, useTemplateRef, watch } from 'vue';
+import type { Diagram, DiagramWithDocument, Project } from '@/api/projects';
+import { fetchDiagram, saveDiagramDocument } from '@/api/projects';
 import {
     createEditorContext,
     EDITOR_CONTEXT_KEY,
 } from '../adapter/editor-context';
 import { nudgeToCommand } from '../adapter/vueflow-adapter';
-import { createKeyboardShortcutHandler } from '../commands/keyboard-shortcuts';
+import {
+    createKeyboardShortcutHandler,
+    isSaveShortcut,
+} from '../commands/keyboard-shortcuts';
+import { downloadFile } from '../export/download';
 import { t } from '../i18n';
+import { commitFocusedField } from '../persistence/commit-focused-field';
 import { createSaver } from '../persistence/saver';
 import { useLeaveGuard } from '../persistence/use-leave-guard';
+import { serializeDocument } from '../serialization/serializer';
 import type { DiagramDocument, Vec2 } from '../types/document';
+import ConflictDialog from './ConflictDialog.vue';
 import EditorCanvas from './EditorCanvas.vue';
 import EditorDebugPanel from './EditorDebugPanel.vue';
 import EditorToolbar from './EditorToolbar.vue';
@@ -29,16 +36,28 @@ const props = defineProps<{
     project: Project;
     diagram: Diagram;
     document: DiagramDocument;
+    /** Dokument je upravo zamijenjen, pa je fokus izgubljen. */
+    focusHeading: boolean;
+}>();
+
+const emit = defineEmits<{
+    replace: [diagram: DiagramWithDocument, document: DiagramDocument];
 }>();
 
 const ctx = createEditorContext(props.document);
 provide(EDITOR_CONTEXT_KEY, ctx);
 
-const saver = createSaver(ctx, props.diagram.version, (payload) =>
-    saveDiagramDocument(props.diagram.id, payload),
-);
+const saver = createSaver(ctx, {
+    version: props.diagram.version,
+    send: (payload) => saveDiagramDocument(props.diagram.id, payload),
+    fetchLatest: () => fetchDiagram(props.diagram.id),
+    onReplace: (diagram, document) => emit('replace', diagram, document),
+});
+onUnmounted(saver.dispose);
+
 const guard = useLeaveGuard(ctx.isDirty);
 const topBar = useTemplateRef('topBar');
+const errorBar = useTemplateRef<HTMLElement>('errorBar');
 
 const { ariaLiveMessage } = useVueFlow(ctx.flowId);
 
@@ -61,14 +80,24 @@ function nudgeSelection(direction: Vec2, large: boolean): void {
     }
 }
 
-/** Dugme "Try again" nestane nakon uspjeha, pa fokus prelazi na Save. */
-async function retry(): Promise<void> {
-    await saver.save();
-    await nextTick();
-
-    if (!saver.error.value) {
+// Dugmad uz grešku nestaju s njom, pa fokus prije toga prelazi na Save.
+watch(saver.error, (error) => {
+    if (!error && errorBar.value?.contains(document.activeElement)) {
         topBar.value?.focusSave();
     }
+});
+
+function saveFromKeyboard(): void {
+    commitFocusedField();
+    void saver.save();
+}
+
+function downloadMyVersion(): void {
+    downloadFile(
+        'diagram.json',
+        'application/json',
+        serializeDocument(ctx.doc),
+    );
 }
 
 const handleShortcut = createKeyboardShortcutHandler(
@@ -76,18 +105,26 @@ const handleShortcut = createKeyboardShortcutHandler(
     ctx.selection,
     ctx.connectionSelection,
     nudgeSelection,
-    () => void saver.save(),
+    saveFromKeyboard,
 );
 
 function handleKeydown(event: KeyboardEvent): void {
     // Dijalog je modalan: Delete u njemu ne smije brisati odabrani element.
-    if (!guard.pending.value) {
+    if (!guard.pending.value && !saver.hasConflict.value) {
         handleShortcut(event);
+    } else if (isSaveShortcut(event)) {
+        event.preventDefault();
     }
 }
 
 // `true` = capture faza, vidi createKeyboardShortcutHandler.
-onMounted(() => window.addEventListener('keydown', handleKeydown, true));
+onMounted(() => {
+    window.addEventListener('keydown', handleKeydown, true);
+
+    if (props.focusHeading) {
+        topBar.value?.focusHeading();
+    }
+});
 onUnmounted(() => window.removeEventListener('keydown', handleKeydown, true));
 </script>
 
@@ -99,7 +136,9 @@ onUnmounted(() => window.removeEventListener('keydown', handleKeydown, true));
             :title="diagram.name"
             :saver="saver"
         />
-        <SaveErrorBar :saver="saver" @retry="retry" />
+        <div ref="errorBar" class="shrink-0">
+            <SaveErrorBar :saver="saver" @retry="saver.save()" />
+        </div>
 
         <div class="flex min-h-0 flex-1">
             <EditorToolbar />
@@ -115,6 +154,13 @@ onUnmounted(() => window.removeEventListener('keydown', handleKeydown, true));
             :open="guard.pending.value"
             @stay="guard.stay"
             @leave="guard.leave"
+        />
+        <!-- Dva modala odjednom bi se otimala za fokus. -->
+        <ConflictDialog
+            :open="saver.hasConflict.value && !guard.pending.value"
+            :saver="saver"
+            @download="downloadMyVersion"
+            @lost-focus="topBar?.focusSave()"
         />
     </div>
 </template>

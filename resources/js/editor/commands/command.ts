@@ -2,8 +2,8 @@
  * Command pattern — svaka izmjena dokumenta ide kroz CommandManager
  * (zamka 37.4: undo se postavlja PRIJE svih operacija, ne poslije).
  *
- * Commandi mutiraju dokument in-place; dokument živi u Pinia
- * reactive stateu pa mutacija automatski pokreće re-render projekcije.
+ * Commandi mutiraju dokument in-place; dokument je Vue
+ * reactive objekt pa mutacija automatski pokreće re-render projekcije.
  */
 import type { DiagramDocument } from '../types/document'
 
@@ -21,7 +21,7 @@ export class CommandManager {
   private redoStack: Command[] = []
   /** Zadnji command izbačen s dna stoga: ispod njega undo više ne može. */
   private dropped: Command | null = null
-  private saved: Command | null = null
+  private saved: Command | null | undefined = null
 
   constructor(
     private readonly doc: DiagramDocument,
@@ -80,8 +80,11 @@ return false
     return this.undoStack.at(-1) ?? this.dropped
   }
 
-  /** `position` u trenutku kad je spremljeni sadržaj poslan. */
-  markSaved(position: Command | null): void {
+  /**
+   * `position` u trenutku kad je spremljeni sadržaj poslan; undefined kad se ne
+   * zna šta je spremljeno, pa je svako stanje dirty.
+   */
+  markSaved(position: Command | null | undefined): void {
     this.saved = position
   }
 

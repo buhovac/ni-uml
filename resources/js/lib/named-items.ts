@@ -26,7 +26,11 @@ export function formatDateTime(iso: string): string {
     return dateTime.format(new Date(iso));
 }
 
-const time = new Intl.DateTimeFormat('en', { timeStyle: 'medium' });
+const time = new Intl.DateTimeFormat('en', {
+    hour: '2-digit',
+    minute: '2-digit',
+    hourCycle: 'h23',
+});
 
 export function formatTime(iso: string): string {
     return time.format(new Date(iso));

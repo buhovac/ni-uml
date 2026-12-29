@@ -10,6 +10,7 @@ use App\Http\Resources\DiagramResource;
 use App\Http\Resources\DiagramWithDocumentResource;
 use App\Models\Diagram;
 use App\Models\Project;
+use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Resources\Json\AnonymousResourceCollection;
 use Illuminate\Http\Response;
 use Illuminate\Support\Arr;
@@ -55,27 +56,37 @@ class DiagramController extends Controller
     }
 
     /**
-     * Spremanje dokumenta. Još ne provjerava sukob verzija (Etapa 9): zadnje
-     * spremanje pobjeđuje.
+     * Spremanje dokumenta, samo ako je klijentova verzija i dalje zadnja. Inače
+     * 409 (docs/api.md), a dokument u bazi ostaje netaknut.
      */
-    public function updateDocument(UpdateDiagramDocumentRequest $request, Diagram $diagram): DiagramResource
+    public function updateDocument(UpdateDiagramDocumentRequest $request, Diagram $diagram): DiagramResource|JsonResponse
     {
         $diagram->setDocument($request->document());
 
-        // Jedan UPDATE umjesto save(): `version + 1` računa baza, pa dva
-        // istovremena spremanja ne mogu dobiti isti broj, a Eloquent ne
-        // dekodira stari i novi dokument samo da ih usporedi.
-        $saved = DB::transaction(function () use ($diagram): Diagram {
+        // Provjera verzije i upis su jedan UPDATE, pa od dva istovremena
+        // spremanja s istom verzijom prolazi samo jedno. Uz to Eloquent ne
+        // dekodira stari i novi dokument samo da ih usporedi, kao u save().
+        [$updated, $current] = DB::transaction(function () use ($request, $diagram): array {
             $query = Diagram::query()->whereKey($diagram->id);
-            $query->clone()->update([
+            $updated = $query->clone()->where('version', $request->baseVersion())->update([
                 ...Arr::only($diagram->getAttributes(), ['document_json', 'diagram_type', 'schema_version']),
                 'version' => DB::raw('version + 1'),
             ]);
 
-            return $query->select(Diagram::METADATA_COLUMNS)->firstOrFail();
+            // 404 ako je dijagram u međuvremenu obrisan.
+            return [$updated, $query->select(Diagram::METADATA_COLUMNS)->firstOrFail()];
         });
 
-        return new DiagramResource($saved);
+        if ($updated === 0) {
+            return response()->json([
+                'message' => 'The diagram was changed elsewhere since it was loaded.',
+                'code' => 'version_conflict',
+                'version' => $current->version,
+                'updated_at' => $current->updated_at,
+            ], 409);
+        }
+
+        return new DiagramResource($current);
     }
 
     public function destroy(Diagram $diagram): Response

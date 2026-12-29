@@ -78,6 +78,30 @@ describe('sendRequest', () => {
         expect((await failure(json(422, { errors }))).errors).toEqual(errors);
     });
 
+    it('409 nosi verziju sa servera', async () => {
+        const error = await failure(
+            json(409, {
+                message: 'x',
+                code: 'version_conflict',
+                version: 7,
+                updated_at: '2026-12-29T15:00:00Z',
+            }),
+        );
+
+        expect(error.kind).toBe('conflict');
+        expect(error.conflict).toEqual({
+            version: 7,
+            updatedAt: '2026-12-29T15:00:00Z',
+        });
+    });
+
+    it('409 bez poznatog koda nije sukob verzija', async () => {
+        const error = await failure(json(409, { message: 'x' }));
+
+        expect(error.kind).toBe('server');
+        expect(error.conflict).toBeUndefined();
+    });
+
     it('greška koja nije JSON i dalje se prepoznaje po statusu', async () => {
         const html = new Response('<html>413</html>', { status: 413 });
 
