@@ -83,10 +83,13 @@ const {
 // Vue Flow-ova selekcija je ugrađena (radi bez apply-default) — samo je
 // ogledamo u ctx da keyboard-shortcuts.ts i properties panel imaju na čemu
 // raditi. Jedan watch za oboje: prelaz čvor → veza mora biti atomičan.
-watch([getSelectedNodes, getSelectedEdges], ([selectedNodes, selectedEdges]) => {
-    ctx.selection.value = selectedNodes.map((n) => n.id);
-    ctx.connectionSelection.value = selectedEdges.map((e) => e.id);
-});
+watch(
+    [getSelectedNodes, getSelectedEdges],
+    ([selectedNodes, selectedEdges]) => {
+        ctx.selection.value = selectedNodes.map((n) => n.id);
+        ctx.connectionSelection.value = selectedEdges.map((e) => e.id);
+    },
+);
 
 // Obrnuti smjer samo za pražnjenje (Escape), da oznaka na canvasu ne ostane
 // upaljena dok panel tvrdi da ništa nije odabrano.

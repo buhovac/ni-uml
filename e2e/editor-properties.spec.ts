@@ -66,10 +66,7 @@ test('uređivanje naziva dvoklikom i u panelu, odabir i brisanje veze', async ({
 
     // Klik nekoliko piksela od linije pogađa širi hit-area.
     const box = (await connection.boundingBox())!;
-    await page.mouse.click(
-        box.x + box.width / 2,
-        box.y + box.height / 2 + 5,
-    );
+    await page.mouse.click(box.x + box.width / 2, box.y + box.height / 2 + 5);
     await expect(connection).toHaveAttribute('data-selected', 'true');
     await expect(connection).toHaveAttribute('stroke', '#2563eb');
 

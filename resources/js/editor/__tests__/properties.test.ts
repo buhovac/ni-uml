@@ -121,10 +121,7 @@ describe('polja iz registryja', () => {
         for (const variant of schema.definitions.element.allOf[1].oneOf!) {
             const type = variant.properties.type.const;
             const data = variant.properties.data
-                .properties as unknown as Record<
-                string,
-                { maxLength: number }
-            >;
+                .properties as unknown as Record<string, { maxLength: number }>;
 
             for (const p of umlUseCaseRegistry.nodes[type].properties) {
                 expect(p.maxLength).toBe(data[p.key].maxLength);
