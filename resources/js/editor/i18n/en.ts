@@ -102,6 +102,49 @@ export const en = {
         emptyWarning: (field: string) => `Warning: “${field}” is empty.`,
         multilineHint: 'Enter to confirm, Shift+Enter for a new line.',
     },
+    validation: {
+        title: 'Validation',
+        noFindings: 'No problems found',
+        severity: { error: 'Error', warning: 'Warning', info: 'Info' },
+        count: {
+            error: (n: number) => (n === 1 ? '1 error' : `${n} errors`),
+            warning: (n: number) => (n === 1 ? '1 warning' : `${n} warnings`),
+            info: (n: number) =>
+                n === 1 ? '1 suggestion' : `${n} suggestions`,
+        },
+        rules: {
+            named: (type: string, name: string) => `${type} “${name}”`,
+            missingElement: (edge: string) =>
+                `${edge} is connected to an element that does not exist.`,
+            missingParent: (element: string) =>
+                `${element} belongs to a container that does not exist.`,
+            circularHierarchy: (element: string) =>
+                `${element} is nested inside itself.`,
+            missingName: (type: string) => `${type} has no name.`,
+            actorInsideBoundary: (actor: string, boundary: string) =>
+                `${actor} is inside ${boundary}. Actors are usually outside the system.`,
+            incompatible: (
+                edge: string,
+                source: string,
+                target: string,
+                expected: string,
+            ) => `${edge} from ${source} to ${target}. ${expected}`,
+            expected: {
+                association: 'An association connects an actor and a use case.',
+                useCases: 'Both ends should be use cases.',
+                generalization:
+                    'Both ends should be actors, or both should be use cases.',
+            },
+            selfConnection: (edge: string, element: string) =>
+                `${edge} connects ${element} to itself.`,
+            duplicateConnection: (
+                edge: string,
+                source: string,
+                target: string,
+            ) =>
+                `${edge} from ${source} to ${target} duplicates an existing connection.`,
+        },
+    },
     canvas: {
         zoomIn: 'Zoom in',
         zoomOut: 'Zoom out',

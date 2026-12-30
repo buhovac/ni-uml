@@ -52,7 +52,7 @@ watch(
         :aria-label="t.properties.panelTitle"
         tabindex="-1"
         data-testid="properties-panel"
-        class="flex w-64 shrink-0 flex-col gap-4 overflow-y-auto border-l border-sidebar-border/70 p-4 dark:border-sidebar-border"
+        class="flex min-h-0 flex-1 flex-col gap-4 overflow-y-auto p-4"
     >
         <template v-if="target && properties">
             <h2 class="text-sm font-semibold">{{ properties.typeLabel }}</h2>

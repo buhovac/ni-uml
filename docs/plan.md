@@ -289,6 +289,19 @@ upozorenje vodi do elementa.
 
 **Procjena:** 5–7 dana.
 
+> **Status: završeno (2026-12-30), paket P8.** Slijedi P9 (Etapa 11).
+>
+> **Odluke (P8):** kodovi pravila su opisni (npr. `actor-inside-boundary`), jer
+> brojevi UCV001–010 nisu nigdje definirani. Bez upozorenja su: association
+> actor ↔ use case, include/extend use case → use case, generalization između dva
+> actora ili dva use casea, te association s noteom na bilo kojem kraju (za
+> bilješke nema zasebne veze). Rezultat uz `elementIds` ima i `connectionIds`.
+>
+> **Poznata ograničenja:** obrnut smjer include/extend između dva use casea ne
+> može se prepoznati iz dokumenta, pa se provjeravaju samo tipovi krajeva.
+> Strukturne greške engine samo prikazuje; učitavanje i spremanje i dalje
+> blokiraju shema i provjera integriteta. Server ne provodi UML pravila.
+
 ---
 
 ## Etapa 11 — Produkcijski SVG, PNG i JSON export

@@ -25,6 +25,7 @@
  */
 import type { NodeProps } from '@vue-flow/core';
 import { computed } from 'vue';
+import FindingBadge from '../../components/FindingBadge.vue';
 import {
     ACTOR_GEOMETRY,
     formatStereotype,
@@ -129,6 +130,7 @@ const legRightX = computed(() => width.value * 0.85);
                 props.data.label
             }}</InlineTextEditor>
         </div>
+        <FindingBadge :target-id="props.id" />
         <UmlNodeHandles :anchors="def.anchors" />
     </div>
 </template>

@@ -12,6 +12,7 @@ import { NodeResizer } from '@vue-flow/node-resizer';
 import type { OnResizeEnd } from '@vue-flow/node-resizer';
 import { computed, inject } from 'vue';
 import { EDITOR_CONTEXT_KEY } from '../../adapter/editor-context';
+import FindingBadge from '../../components/FindingBadge.vue';
 import { umlUseCaseRegistry } from '../definitions';
 import InlineTextEditor from './InlineTextEditor.vue';
 import { dispatchResizeEnd } from './resize-handler';
@@ -74,6 +75,7 @@ function onResizeEnd(event: OnResizeEnd): void {
                 props.data.text
             }}</InlineTextEditor>
         </div>
+        <FindingBadge :target-id="props.id" />
         <UmlNodeHandles :anchors="def.anchors" />
     </div>
 </template>
