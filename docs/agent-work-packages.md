@@ -255,10 +255,17 @@ spremanja kopije). Autosave se ne najavljuje čitaču ekrana; najavljuju se gre�
 sukob, oporavak i ručni Save. 409 zbog vlastitog spremanja čiji se odgovor
 izgubio prepoznaje se usporedbom dokumenta i ne prikazuje se kao sukob.
 
-## ⬜ P8 — Etapa 10: UML validacija
+## ✅ P8 — Etapa 10: UML validacija
 
 **Opseg:** validation engine (pravila iz `docs/analysis.md` §29 / UCV001–010),
 validation panel s klikom → selekcija elementa.
+
+**Odrađeno (2026-12-30):** jezgra je u `resources/js/editor/validation/`, pravila
+u `uml-use-case/validation-rules.ts`. Pravila nisu u `umlUseCaseRegistry`, jer
+njega uvozi SVG exporter, a exporter i validacija ne smiju ovisiti jedno o
+drugom. Nalazi su savjetodavni i ne diraju autosave. Nakon izmjene se s
+debounceom ponovo provjerava cijeli dokument. Odluke o pravilima i ograničenja
+su u `docs/plan.md`.
 
 ## ⬜ P9 — Etapa 11: Produkcijski export
 
