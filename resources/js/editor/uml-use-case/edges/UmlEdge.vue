@@ -29,6 +29,7 @@
  */
 import type { EdgeProps } from '@vue-flow/core';
 import { computed } from 'vue';
+import FindingBadge from '../../components/FindingBadge.vue';
 import type { ConnectionLabel, ConnectionType } from '../../types/document';
 import { layoutConnectionLabels } from '../connection-labels';
 import { CONNECTION_LABEL } from '../definitions';
@@ -59,6 +60,12 @@ const labels = computed(() =>
             l.offsetY,
     })),
 );
+
+/** Na četvrtini linije: na sredini su labele, na krajevima strelica i anchor. */
+const badgeCenter = computed(() => ({
+    x: props.sourceX + (props.targetX - props.sourceX) * 0.25,
+    y: props.sourceY + (props.targetY - props.sourceY) * 0.25,
+}));
 </script>
 
 <template>
@@ -93,4 +100,5 @@ const labels = computed(() =>
     >
         {{ label.text }}
     </text>
+    <FindingBadge :target-id="id" :center="badgeCenter" />
 </template>

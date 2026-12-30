@@ -23,6 +23,8 @@ import { createSaver } from '../persistence/saver';
 import { useLeaveGuard } from '../persistence/use-leave-guard';
 import { serializeDocument } from '../serialization/serializer';
 import type { DiagramDocument, Vec2 } from '../types/document';
+import { umlUseCaseRules } from '../uml-use-case/validation-rules';
+import { useValidation, VALIDATION_KEY } from '../validation/use-validation';
 import ConflictDialog from './ConflictDialog.vue';
 import EditorCanvas from './EditorCanvas.vue';
 import EditorDebugPanel from './EditorDebugPanel.vue';
@@ -31,6 +33,7 @@ import EditorTopBar from './EditorTopBar.vue';
 import LeaveDialog from './LeaveDialog.vue';
 import PropertiesPanel from './PropertiesPanel.vue';
 import SaveErrorBar from './SaveErrorBar.vue';
+import ValidationPanel from './ValidationPanel.vue';
 
 const props = defineProps<{
     project: Project;
@@ -46,6 +49,7 @@ const emit = defineEmits<{
 
 const ctx = createEditorContext(props.document);
 provide(EDITOR_CONTEXT_KEY, ctx);
+provide(VALIDATION_KEY, useValidation(ctx, umlUseCaseRules));
 
 const saver = createSaver(ctx, {
     version: props.diagram.version,
@@ -145,7 +149,12 @@ onUnmounted(() => window.removeEventListener('keydown', handleKeydown, true));
             <main class="min-w-0 flex-1">
                 <EditorCanvas />
             </main>
-            <PropertiesPanel />
+            <div
+                class="flex w-64 shrink-0 flex-col border-l border-sidebar-border/70 dark:border-sidebar-border"
+            >
+                <PropertiesPanel />
+                <ValidationPanel />
+            </div>
         </div>
 
         <EditorDebugPanel />
